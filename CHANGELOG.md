@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.15
+
+- Show all five Leitner boxes with live card counts. New cards start in Box 1, correct answers advance one box and incorrect answers return to Box 1.
+- Start file panels in the launch directory, with the application folder as the Tracker fallback.
+
+## v0.14
+
+- Replaced the English-to-Russian examples with English-to-Dutch Basics and Travel decks.
+
 ## v0.13
 
 - Confirmed card saves in the desktop window, displayed deck totals and opened newly saved cards in pile 5.

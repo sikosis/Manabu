@@ -14,7 +14,7 @@ namespace {
 void Usage(std::ostream& out) {
 	out << "Manabu v" MANABU_VERSION "\n"
 		<< "Usage:\n"
-		<< "  manabu-cli study FILE [PILE] [--reverse]\n"
+		<< "  manabu-cli study FILE [BOX] [--reverse]\n"
 		<< "  manabu-cli list FILE\n"
 		<< "  manabu-cli new FILE NAME\n"
 		<< "  manabu-cli rename FILE NAME\n"
@@ -25,9 +25,9 @@ void Usage(std::ostream& out) {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-void Study(Deck& deck, int pile, bool reversed) {
-	const auto indices = deck.Pile(pile);
-	std::cout << deck.Name() << " — pile " << pile << " (" << indices.size() << " cards)\n";
+void Study(Deck& deck, int box, bool reversed) {
+	const auto indices = deck.Box(box);
+	std::cout << deck.Name() << " — box " << box << " (" << indices.size() << " cards)\n";
 	for (auto index : indices) {
 		const auto card = deck.Cards()[index];
 		const auto& prompt = reversed ? card.back : card.front;
@@ -65,7 +65,7 @@ void Study(Deck& deck, int pile, bool reversed) {
 			std::cout << "Incorrect.";
 		else
 			std::cout << "Incorrect. Answer: " << expected << '.';
-		std::cout << " Pile " << deck.Cards()[index].pile << ".\n";
+		std::cout << " Box " << deck.Cards()[index].box << ".\n";
 		if (!card.example.empty())
 			std::cout << "Example: " << card.example << '\n';
 	}
@@ -131,7 +131,7 @@ int Run(int argc, char** argv) {
 		std::cout << deck.Name() << '\n';
 		for (std::size_t index = 0; index < deck.Cards().size(); ++index) {
 			const auto& card = deck.Cards()[index];
-			std::cout << index + 1 << " [pile " << card.pile << "] " << card.front
+			std::cout << index + 1 << " [box " << card.box << "] " << card.front
 				<< " → " << card.back;
 			if (!card.frontImage.empty())
 				std::cout << " [front image: " << card.frontImage << ']';
@@ -140,10 +140,10 @@ int Run(int argc, char** argv) {
 			std::cout << '\n';
 		}
 	} else if (command == "study" && argc <= 5) {
-		int pile = manabu::kPileCount;
+		int box = 1;
 		bool reversed = false;
 		if (argc > 3 && std::string_view(argv[3]) != "--reverse")
-			pile = manabu::ParsePile(argv[3]);
+			box = manabu::ParseBox(argv[3]);
 		else if (argc > 3)
 			reversed = true;
 		if (argc == 5) {
@@ -154,7 +154,7 @@ int Run(int argc, char** argv) {
 			reversed = true;
 		}
 		deck.Load();
-		Study(deck, pile, reversed);
+		Study(deck, box, reversed);
 	} else {
 		Usage(std::cerr);
 		return 2;

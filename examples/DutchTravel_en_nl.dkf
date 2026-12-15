@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<deck>
+  <name>Dutch Travel (English → Dutch)</name>
+  <description>Practical Dutch for trains, directions, hotels, restaurants and getting help.</description>
+  <card id="_1" pile="5">
+    <front>Where is the station?</front>
+    <back>Waar is het station?</back>
+  </card>
+  <card id="_2" pile="5">
+    <front>Where is the toilet?</front>
+    <back>Waar is het toilet?</back>
+  </card>
+  <card id="_3" pile="5">
+    <front>Does this train go to Utrecht?</front>
+    <back>Gaat deze trein naar Utrecht?</back>
+  </card>
+  <card id="_4" pile="5">
+    <front>What time does the train leave?</front>
+    <back>Hoe laat vertrekt de trein?</back>
+  </card>
+  <card id="_5" pile="5">
+    <front>Which platform?</front>
+    <back>Welk perron?</back>
+    <back_example>Van welk perron vertrekt de trein? — Which platform does the train leave from?</back_example>
+  </card>
+  <card id="_6" pile="5">
+    <front>A one-way ticket to Amsterdam, please</front>
+    <back>Een enkele reis naar Amsterdam, alstublieft</back>
+  </card>
+  <card id="_7" pile="5">
+    <front>A return ticket, please</front>
+    <back>Een retourtje, alstublieft</back>
+  </card>
+  <card id="_8" pile="5">
+    <front>Do I need to change trains?</front>
+    <back>Moet ik overstappen?</back>
+  </card>
+  <card id="_9" pile="5">
+    <front>Turn left</front>
+    <back>Sla linksaf</back>
+  </card>
+  <card id="_10" pile="5">
+    <front>Turn right</front>
+    <back>Sla rechtsaf</back>
+  </card>
+  <card id="_11" pile="5">
+    <front>Straight ahead</front>
+    <back>Rechtdoor</back>
+    <back_example>Ga rechtdoor. — Go straight ahead.</back_example>
+  </card>
+  <card id="_12" pile="5">
+    <front>I have a reservation</front>
+    <back>Ik heb een reservering</back>
+  </card>
+  <card id="_13" pile="5">
+    <front>A table for two, please</front>
+    <back>Een tafel voor twee, alstublieft</back>
+  </card>
+  <card id="_14" pile="5">
+    <front>The bill, please</front>
+    <back>De rekening, alstublieft</back>
+  </card>
+  <card id="_15" pile="5">
+    <front>Can I pay by card?</front>
+    <back>Kan ik met pin betalen?</back>
+    <back_example>In the Netherlands, ‘pinnen’ commonly refers to paying by debit card.</back_example>
+  </card>
+  <card id="_16" pile="5">
+    <front>How much does this cost?</front>
+    <back>Hoeveel kost dit?</back>
+  </card>
+  <card id="_17" pile="5">
+    <front>I need help</front>
+    <back>Ik heb hulp nodig</back>
+  </card>
+  <card id="_18" pile="5">
+    <front>Where is the nearest pharmacy?</front>
+    <back>Waar is de dichtstbijzijnde apotheek?</back>
+  </card>
+</deck>

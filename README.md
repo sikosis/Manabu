@@ -18,15 +18,26 @@ make test
 
 ## Desktop
 
-Launch `./Manabu` from Tracker, or pass a deck path to it in Terminal. Use **File → Open decks** to load one or more `.dkf` files, or **File → New deck** to create one. Select a deck and pile. Type your answer and press Enter or **Check**, or use **Flip card** and grade yourself with **Again** or **Correct**. After grading, **Next card** continues the review. **Reverse sides** switches the prompt direction.
+Launch `./Manabu` from Tracker, or pass a deck path to it in Terminal. Use **File → Open decks** to load one or more `.dkf` files, or **File → New deck** to create one. Select a deck and click one of the five boxes. Each button shows the current card count. Type your answer and press Enter or **Check**, or use **Flip card** and grade yourself with **Again** or **Correct**. After grading, **Next card** continues the review. **Reverse sides** switches the prompt direction.
 
-Use **Add card…** or **Edit current card…** and click **Save card** to write the deck. Manabu shows the saved file path, updates the card count beside the deck name, and shows a newly added card in pile 5. Closing with the editor open offers to save or discard your changes.
+Use **Add card…** or **Edit current card…** and click **Save card** to write the deck. Manabu shows the saved file path, updates the card count beside the deck name, and shows a newly added card in Box 1. Closing with the editor open offers to save or discard your changes.
 
 Each side can contain text, an image, or both. Use **Browse…** next to the front or back image field to pick a local image that Haiku can read, such as a PNG or JPEG. Clear the path to remove it. Manabu stores image references in the DKF file. Images under the deck’s folder use relative paths, so you can move the deck and those images together.
 
-New cards and imported cards without a pile start in pile 5. Correct answers move a card one pile toward 1. Incorrect answers move it one pile toward 5. Each pass reviews the cards that were in the selected pile when the pass began. To repeat a completed pile, select it again. Answers ignore leading and trailing whitespace and ASCII letter case. Other characters are compared as written.
+New cards and imported cards without saved progress start in **Box 1**. A correct answer advances the card one box, up to **Box 5**. An incorrect answer sends it straight back to **Box 1**. Keep each card focused on one concept. Each pass reviews the cards that were in the selected box when the pass began. Click a box again to start a fresh pass. Choose Box 1 more often and the higher boxes less often. Manabu leaves review timing to you.
+
+Existing DKF decks keep their progress. Their stored pile numbers count in the opposite direction, so an old pile 5 is shown as Box 1 and an old pile 1 as Box 5. Answers ignore leading and trailing whitespace and ASCII letter case.
+
+File panels start in the launch directory. When launched from Tracker with the home directory as the working directory, they start beside the Manabu executable.
 
 **Help → About Manabu** shows the installed version, project credits and licence.
+
+## Example decks
+
+Open either deck with **File → Open decks** and start in Box 1. The prompt is in English and the answer is in Dutch. Use **Flip card** and grade yourself if your answer differs in wording.
+
+- [Dutch Basics](examples/DutchBasics_en_nl.dkf) has 18 cards covering greetings, everyday phrases and basic vocabulary.
+- [Dutch Travel](examples/DutchTravel_en_nl.dkf) has 18 cards covering trains, directions, restaurants, accommodation and getting help.
 
 ## Command line
 
@@ -34,11 +45,11 @@ New cards and imported cards without a pile start in pile 5. Correct answers mov
 ./build/manabu-cli new Japanese.dkf Japanese
 ./build/manabu-cli add Japanese.dkf '水' 'water' '水を飲む'
 ./build/manabu-cli list Japanese.dkf
-./build/manabu-cli study Japanese.dkf 5
-./build/manabu-cli study Japanese.dkf 4 --reverse
+./build/manabu-cli study Japanese.dkf 1
+./build/manabu-cli study Japanese.dkf 2 --reverse
 ```
 
-`study` defaults to pile 5. Enter `/quit` or send EOF to end a pass. Use `manabu-cli --help` for the rename, edit and image commands. The edit and image commands take the card number shown by `list`. The CLI prints image paths and accepts `y` or `n` to grade an image-only answer.
+`study` defaults to Box 1. Enter `/quit` or send EOF to end a pass. Use `manabu-cli --help` for the rename, edit and image commands. The edit and image commands take the card number shown by `list`. The CLI prints image paths and accepts `y` or `n` to grade an image-only answer.
 
 Both interfaces save each completed answer and each saved edit to the deck file. Use a writable folder for decks and their companion `.lock` files. If another session changes a deck, reopen it before saving again. Manabu preserves existing DKF metadata, including sound references. It stores its card image paths in `front_image` and `back_image` elements.
 

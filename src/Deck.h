@@ -7,15 +7,15 @@
 
 namespace manabu {
 
-inline constexpr int kPileCount = 5;
-inline constexpr std::size_t kEndOfPile = static_cast<std::size_t>(-1);
+inline constexpr int kBoxCount = 5;
+inline constexpr std::size_t kEndOfBox = static_cast<std::size_t>(-1);
 
 struct Card {
 	std::string id;
 	std::string front;
 	std::string back;
 	std::string example;
-	int pile = kPileCount;
+	int box = 1;
 	std::string frontImage{};
 	std::string backImage{};
 };
@@ -34,7 +34,7 @@ public:
 	const std::string& Path() const;
 	const std::string& Name() const;
 	const std::vector<Card>& Cards() const;
-	std::vector<std::size_t> Pile(int pile) const;
+	std::vector<std::size_t> Box(int box) const;
 
 private:
 	void Save(const std::string& name, const std::vector<Card>& cards, bool creating = false);
@@ -45,6 +45,6 @@ private:
 	std::string fSource;
 };
 
-int ParsePile(const std::string& text);
+int ParseBox(const std::string& text);
 
 }

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<deck>
+  <name>Dutch Basics (English → Dutch)</name>
+  <description>Everyday beginner Dutch, including greetings, common phrases and basic vocabulary.</description>
+  <card id="_1" pile="5">
+    <front>Good morning</front>
+    <back>Goedemorgen</back>
+  </card>
+  <card id="_2" pile="5">
+    <front>Good evening</front>
+    <back>Goedenavond</back>
+  </card>
+  <card id="_3" pile="5">
+    <front>See you later</front>
+    <back>Tot later</back>
+  </card>
+  <card id="_4" pile="5">
+    <front>Thank you (informal)</front>
+    <back>Dank je wel</back>
+    <back_example>Use ‘Dank u wel’ in a formal setting.</back_example>
+  </card>
+  <card id="_5" pile="5">
+    <front>Please (when asking, formal)</front>
+    <back>Alstublieft</back>
+    <back_example>Een koffie, alstublieft. — A coffee, please.</back_example>
+  </card>
+  <card id="_6" pile="5">
+    <front>You're welcome</front>
+    <back>Graag gedaan</back>
+  </card>
+  <card id="_7" pile="5">
+    <front>How are you? (informal)</front>
+    <back>Hoe gaat het met je?</back>
+  </card>
+  <card id="_8" pile="5">
+    <front>I'm fine, thanks</front>
+    <back>Goed, dank je</back>
+  </card>
+  <card id="_9" pile="5">
+    <front>My name is …</front>
+    <back>Ik heet …</back>
+    <back_example>Ik heet Sam. — My name is Sam.</back_example>
+  </card>
+  <card id="_10" pile="5">
+    <front>I don't understand</front>
+    <back>Ik begrijp het niet</back>
+  </card>
+  <card id="_11" pile="5">
+    <front>I speak a little Dutch</front>
+    <back>Ik spreek een beetje Nederlands</back>
+  </card>
+  <card id="_12" pile="5">
+    <front>Could you repeat that? (formal)</front>
+    <back>Kunt u dat herhalen?</back>
+  </card>
+  <card id="_13" pile="5">
+    <front>What does that mean?</front>
+    <back>Wat betekent dat?</back>
+  </card>
+  <card id="_14" pile="5">
+    <front>Today</front>
+    <back>Vandaag</back>
+    <back_example>Vandaag werk ik thuis. — Today I’m working from home.</back_example>
+  </card>
+  <card id="_15" pile="5">
+    <front>Tomorrow</front>
+    <back>Morgen</back>
+    <back_example>Tot morgen! — See you tomorrow!</back_example>
+  </card>
+  <card id="_16" pile="5">
+    <front>The water</front>
+    <back>Het water</back>
+  </card>
+  <card id="_17" pile="5">
+    <front>The bread</front>
+    <back>Het brood</back>
+  </card>
+  <card id="_18" pile="5">
+    <front>The coffee</front>
+    <back>De koffie</back>
+  </card>
+</deck>

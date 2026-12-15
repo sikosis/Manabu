@@ -157,7 +157,8 @@ std::string Encode(const std::string& source, const std::string& name,
 			if (!card.id.empty() && !xmlNewProp(node, BAD_CAST "id", BAD_CAST card.id.c_str()))
 				throw std::bad_alloc();
 		}
-		if (!xmlSetProp(node, BAD_CAST "pile", BAD_CAST std::to_string(card.pile).c_str()))
+		// Keep the original DKF convention, where pile 5 is the least familiar.
+		if (!xmlSetProp(node, BAD_CAST "pile", BAD_CAST std::to_string(kBoxCount + 1 - card.box).c_str()))
 			throw std::bad_alloc();
 		SetText(node, "front", card.front);
 		SetText(node, "back", card.back);
@@ -264,7 +265,7 @@ void Deck::Load() {
 			const auto result = std::from_chars(pileText.data(), pileText.data() + pileText.size(), pile);
 			if (result.ec != std::errc() || result.ptr != pileText.data() + pileText.size())
 				throw std::runtime_error("Invalid card pile in " + fPath);
-			card.pile = std::clamp(pile, 1, kPileCount);
+			card.box = kBoxCount + 1 - std::clamp(pile, 1, kBoxCount);
 		}
 		ValidateCard(card);
 		cards.push_back(std::move(card));
@@ -303,7 +304,7 @@ void Deck::Add(Card card) {
 	} while (std::any_of(cards.begin(), cards.end(), [&](const Card& existing) {
 		return existing.id == card.id;
 	}));
-	card.pile = kPileCount;
+	card.box = 1;
 	cards.push_back(std::move(card));
 	Save(fName, cards);
 }
@@ -314,7 +315,7 @@ void Deck::Edit(std::size_t index, Card card) {
 	ValidateCard(card);
 	auto cards = fCards;
 	card.id = cards.at(index).id;
-	card.pile = cards[index].pile;
+	card.box = cards[index].box;
 	cards[index] = std::move(card);
 	Save(fName, cards);
 }
@@ -324,7 +325,7 @@ void Deck::Edit(std::size_t index, Card card) {
 void Deck::Grade(std::size_t index, bool correct) {
 	auto cards = fCards;
 	auto& card = cards.at(index);
-	card.pile = std::clamp(card.pile + (correct ? -1 : 1), 1, kPileCount);
+	card.box = correct ? std::min(card.box + 1, kBoxCount) : 1;
 	Save(fName, cards);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
@@ -362,10 +363,10 @@ const std::vector<Card>& Deck::Cards() const {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-std::vector<std::size_t> Deck::Pile(int pile) const {
+std::vector<std::size_t> Deck::Box(int box) const {
 	std::vector<std::size_t> indices;
 	for (std::size_t index = 0; index < fCards.size(); ++index) {
-		if (fCards[index].pile == pile)
+		if (fCards[index].box == box)
 			indices.push_back(index);
 	}
 	return indices;
@@ -412,13 +413,13 @@ void Deck::Save(const std::string& name, const std::vector<Card>& cards, bool cr
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-int ParsePile(const std::string& text) {
-	int pile = 0;
-	const auto result = std::from_chars(text.data(), text.data() + text.size(), pile);
-	if (result.ec != std::errc() || result.ptr != text.data() + text.size() || pile < 1
-		|| pile > kPileCount)
-		throw std::runtime_error("Choose a pile from 1 to 5.");
-	return pile;
+int ParseBox(const std::string& text) {
+	int box = 0;
+	const auto result = std::from_chars(text.data(), text.data() + text.size(), box);
+	if (result.ec != std::errc() || result.ptr != text.data() + text.size() || box < 1
+		|| box > kBoxCount)
+		throw std::runtime_error("Choose a box from 1 to 5.");
+	return box;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 

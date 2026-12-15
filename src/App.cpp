@@ -9,17 +9,17 @@
 #include <Button.h>
 #include <CheckBox.h>
 #include <Entry.h>
+#include <FindDirectory.h>
 #include <FilePanel.h>
 #include <Font.h>
 #include <GroupView.h>
 #include <ListView.h>
 #include <Menu.h>
 #include <MenuBar.h>
-#include <MenuField.h>
 #include <MenuItem.h>
 #include <Messenger.h>
 #include <Path.h>
-#include <PopUpMenu.h>
+#include <Roster.h>
 #include <ScrollView.h>
 #include <StringItem.h>
 #include <StringView.h>
@@ -30,6 +30,7 @@
 #include <LayoutBuilder.h>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <stdexcept>
@@ -40,7 +41,7 @@ namespace {
 
 constexpr const char* kSignature = "application/x-vnd.sikosis-Manabu";
 enum : uint32 {
-	kOpen = 'open', kNew = 'newd', kCreate = 'mkdk', kDeck = 'deck', kPile = 'pile',
+	kOpen = 'open', kNew = 'newd', kCreate = 'mkdk', kDeck = 'deck', kBox = 'sbox',
 	kReverse = 'flip', kAnswer = 'ansr', kRename = 'rnme', kAdd = 'addc',
 	kEdit = 'edit', kSave = 'save', kCancel = 'cncl', kAbout = 'info',
 	kReveal = 'rvle', kCorrect = 'crct', kAgain = 'rtry', kNext = 'next',
@@ -99,16 +100,17 @@ std::string ImagePath(const manabu::Deck& deck, const std::string& image) {
 
 class StudyWindow : public BWindow {
 public:
-	StudyWindow();
+	explicit StudyWindow(const entry_ref& panelDirectory);
 	void MessageReceived(BMessage* message) override;
 	bool QuitRequested() override;
 
 private:
 	void OpenRefs(const BMessage& message);
 	void AddDeck(manabu::Deck deck);
-	void SetPile(int pile);
-	void StartPile();
+	void SetBox(int box);
+	void StartBox();
 	void UpdateDeckLabel(int32 index);
+	void UpdateBoxes(const manabu::Deck* deck);
 	void ShowCard();
 	void RecordAnswer(uint32 action);
 	void ChooseImage(bool back);
@@ -122,16 +124,17 @@ private:
 	std::vector<manabu::Deck> fDecks;
 	std::vector<std::size_t> fQueue;
 	std::size_t fPosition = 0;
-	int fPile = manabu::kPileCount;
+	int fBox = 1;
 	int32 fReviewDeck = -1;
 	bool fRevealed = false;
 	bool fGraded = false;
 	int32 fEditGeneration = 0;
 	uint32 fAction = 0;
 	int32 fEditorDeck = -1;
-	std::size_t fEditingCard = manabu::kEndOfPile;
+	std::size_t fEditingCard = manabu::kEndOfBox;
 	BListView* fList;
-	BMenuField* fPileField;
+	std::array<BButton*, manabu::kBoxCount> fBoxes{};
+	entry_ref fPanelDirectory;
 	BCheckBox* fReverse;
 	BStringView* fCardSide;
 	BTextView* fPrompt;
@@ -174,9 +177,10 @@ BScrollView* TextArea(const char* name, BTextView*& editor, float height, bool e
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-StudyWindow::StudyWindow()
+StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 	: BWindow(BRect(100, 100, 890, 680), "Manabu", B_TITLED_WINDOW,
-		B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE) {
+		B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
+	fPanelDirectory(panelDirectory) {
 	auto menuBar = new BMenuBar("Menu bar");
 	auto file = new BMenu("File");
 	file->AddItem(new BMenuItem("New deck…", new BMessage(kNew), 'N'));
@@ -193,15 +197,14 @@ StudyWindow::StudyWindow()
 	auto listScroll = new BScrollView("Deck list", fList, 0, false, true, B_FANCY_BORDER);
 	listScroll->SetExplicitMinSize(BSize(175, B_SIZE_UNSET));
 
-	auto piles = new BPopUpMenu("Piles");
-	for (int pile = 1; pile <= manabu::kPileCount; ++pile) {
-		auto message = new BMessage(kPile);
-		message->AddInt32("pile", pile);
-		auto item = new BMenuItem(std::to_string(pile).c_str(), message);
-		piles->AddItem(item);
-		item->SetMarked(pile == fPile);
+	BLayoutBuilder::Group<> boxes(B_HORIZONTAL, B_USE_SMALL_SPACING);
+	for (int box = 1; box <= manabu::kBoxCount; ++box) {
+		auto message = new BMessage(kBox);
+		message->AddInt32("box", box);
+		auto button = new BButton("Review box", "", message);
+		fBoxes[box - 1] = button;
+		boxes.Add(button);
 	}
-	fPileField = new BMenuField("Pile", "Pile", piles);
 	fReverse = new BCheckBox("Reverse sides", new BMessage(kReverse));
 	fProgress = new BStringView("Progress", "");
 	auto prompt = TextArea("Prompt", fPrompt, 120, false);
@@ -274,11 +277,11 @@ StudyWindow::StudyWindow()
 			.End()
 			.AddGroup(B_VERTICAL, B_USE_SMALL_SPACING)
 				.AddGroup(B_HORIZONTAL, B_USE_DEFAULT_SPACING)
-					.Add(fPileField)
 					.Add(fReverse)
 					.AddGlue()
 					.Add(fProgress)
 				.End()
+				.Add(boxes.View())
 				.Add(card, 2)
 				.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING)
 					.Add(fAnswer)
@@ -306,8 +309,8 @@ void StudyWindow::MessageReceived(BMessage* message) {
 			case kOpen: {
 				BMessenger target(this);
 				if (!fOpenPanel)
-					fOpenPanel = std::make_unique<BFilePanel>(B_OPEN_PANEL, &target, nullptr,
-						B_FILE_NODE, true);
+					fOpenPanel = std::make_unique<BFilePanel>(B_OPEN_PANEL, &target,
+						fPanelDirectory.name ? &fPanelDirectory : nullptr, B_FILE_NODE, true);
 				fOpenPanel->Show();
 				break;
 			}
@@ -315,8 +318,8 @@ void StudyWindow::MessageReceived(BMessage* message) {
 				BMessenger target(this);
 				BMessage create(kCreate);
 				if (!fNewPanel) {
-					fNewPanel = std::make_unique<BFilePanel>(B_SAVE_PANEL, &target, nullptr,
-						B_FILE_NODE, false, &create);
+					fNewPanel = std::make_unique<BFilePanel>(B_SAVE_PANEL, &target,
+						fPanelDirectory.name ? &fPanelDirectory : nullptr, B_FILE_NODE, false, &create);
 					fNewPanel->SetSaveText("New deck.dkf");
 				}
 				fNewPanel->Show();
@@ -344,12 +347,13 @@ void StudyWindow::MessageReceived(BMessage* message) {
 			}
 			case kDeck:
 				if (fReviewDeck != fList->CurrentSelection())
-					StartPile();
+					SetBox(1);
 				break;
-			case kPile: {
-				int32 pile;
-				if (message->FindInt32("pile", &pile) == B_OK && fAction == 0)
-					SetPile(pile);
+			case kBox: {
+				int32 box;
+				if (message->FindInt32("box", &box) == B_OK && fAction == 0
+					&& box >= 1 && box <= manabu::kBoxCount)
+					SetBox(box);
 				break;
 			}
 			case kReverse:
@@ -365,7 +369,7 @@ void StudyWindow::MessageReceived(BMessage* message) {
 				RecordAnswer(message->what);
 				break;
 			case kReveal:
-				if (fAction == 0 && CurrentCard() != manabu::kEndOfPile && !fGraded) {
+				if (fAction == 0 && CurrentCard() != manabu::kEndOfBox && !fGraded) {
 					fRevealed = !fRevealed;
 					ShowCard();
 				}
@@ -471,10 +475,7 @@ void StudyWindow::AddDeck(manabu::Deck deck) {
 	}
 	UpdateDeckLabel(index);
 	fList->Select(index);
-	int pile = manabu::kPileCount;
-	while (pile > 1 && fDecks[index].Pile(pile).empty())
-		--pile;
-	SetPile(fDecks[index].Cards().empty() ? manabu::kPileCount : pile);
+	SetBox(1);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -496,23 +497,38 @@ manabu::Deck* StudyWindow::SelectedDeck() {
 
 
 std::size_t StudyWindow::CurrentCard() const {
-	return fPosition < fQueue.size() ? fQueue[fPosition] : manabu::kEndOfPile;
+	return fPosition < fQueue.size() ? fQueue[fPosition] : manabu::kEndOfBox;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-void StudyWindow::SetPile(int pile) {
-	fPile = pile;
-	fPileField->Menu()->ItemAt(pile - 1)->SetMarked(true);
-	StartPile();
+void StudyWindow::UpdateBoxes(const manabu::Deck* deck) {
+	std::array<std::size_t, manabu::kBoxCount> counts{};
+	if (deck) {
+		for (const auto& card : deck->Cards())
+			++counts[card.box - 1];
+	}
+	for (int index = 0; index < manabu::kBoxCount; ++index) {
+		const auto label = "Box " + std::to_string(index + 1) + " (" + std::to_string(counts[index]) + ")";
+		fBoxes[index]->SetLabel(label.c_str());
+		fBoxes[index]->SetFont(index + 1 == fBox ? be_bold_font : be_plain_font);
+		fBoxes[index]->SetEnabled(deck && fAction == 0);
+	}
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-void StudyWindow::StartPile() {
+void StudyWindow::SetBox(int box) {
+	fBox = box;
+	StartBox();
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void StudyWindow::StartBox() {
 	auto deck = SelectedDeck();
 	fReviewDeck = fList->CurrentSelection();
-	fQueue = deck ? deck->Pile(fPile) : std::vector<std::size_t>();
+	fQueue = deck ? deck->Box(fBox) : std::vector<std::size_t>();
 	fPosition = 0;
 	fRevealed = false;
 	fGraded = false;
@@ -527,7 +543,7 @@ void StudyWindow::ShowCard() {
 	auto deck = SelectedDeck();
 	const auto index = CurrentCard();
 	const bool available = deck && fReviewDeck == fList->CurrentSelection()
-		&& index != manabu::kEndOfPile;
+		&& index != manabu::kEndOfBox;
 	const bool reviewing = available && fAction == 0;
 	const bool reversed = fReverse->Value() == B_CONTROL_ON;
 	bool canType = false;
@@ -552,7 +568,7 @@ void StudyWindow::ShowCard() {
 		fProgress->SetText("");
 		fCardSide->SetText("Flashcard");
 		caption = !deck ? "Open or create a deck to get started."
-			: fQueue.empty() ? "This pile is empty." : "Pile complete. Choose a pile to keep studying.";
+			: fQueue.empty() ? "This box is empty." : "Box complete. Choose a box to keep studying.";
 	}
 	const bool hasImage = !image.empty() && fImage->SetImage(image);
 	if (!image.empty() && !hasImage)
@@ -572,7 +588,7 @@ void StudyWindow::ShowCard() {
 	fAgain->SetEnabled(reviewing && fRevealed && !fGraded);
 	fCorrect->SetEnabled(reviewing && fRevealed && !fGraded);
 	fNext->SetEnabled(reviewing && fGraded);
-	fPileField->SetEnabled(deck && fAction == 0);
+	UpdateBoxes(deck);
 	fReverse->SetEnabled(deck && fAction == 0 && !fGraded);
 	fRename->SetEnabled(deck && fAction == 0);
 	fAdd->SetEnabled(deck && fAction == 0);
@@ -584,7 +600,7 @@ void StudyWindow::ShowCard() {
 void StudyWindow::RecordAnswer(uint32 action) {
 	auto deck = SelectedDeck();
 	const auto index = CurrentCard();
-	if (!deck || fReviewDeck != fList->CurrentSelection() || index == manabu::kEndOfPile
+	if (!deck || fReviewDeck != fList->CurrentSelection() || index == manabu::kEndOfBox
 		|| fAction != 0 || fGraded)
 		return;
 	bool correct;
@@ -599,7 +615,7 @@ void StudyWindow::RecordAnswer(uint32 action) {
 		deck->Grade(index, correct);
 	}
 	std::string result = correct ? "Correct." : "Review again.";
-	result += " Saved to pile " + std::to_string(deck->Cards()[index].pile) + ".";
+	result += " Saved to Box " + std::to_string(deck->Cards()[index].box) + ".";
 	fFeedback->SetText(result.c_str());
 	fRevealed = true;
 	fGraded = true;
@@ -617,7 +633,8 @@ void StudyWindow::ChooseImage(bool back) {
 	selected.AddBool("back", back);
 	selected.AddInt32("editor", fEditGeneration);
 	if (!fImagePanel)
-		fImagePanel = std::make_unique<BFilePanel>(B_OPEN_PANEL, &target, nullptr, B_FILE_NODE, false);
+		fImagePanel = std::make_unique<BFilePanel>(B_OPEN_PANEL, &target,
+			fPanelDirectory.name ? &fPanelDirectory : nullptr, B_FILE_NODE, false);
 	if (fImagePanel->IsShowing())
 		return;
 	fImagePanel->SetMessage(&selected);
@@ -653,7 +670,7 @@ void StudyWindow::SetImageRef(const BMessage& message) {
 void StudyWindow::BeginEdit(uint32 action) {
 	auto deck = SelectedDeck();
 	if (!deck || fAction != 0 || (action == kEdit
-		&& (fReviewDeck != fList->CurrentSelection() || CurrentCard() == manabu::kEndOfPile)))
+		&& (fReviewDeck != fList->CurrentSelection() || CurrentCard() == manabu::kEndOfBox)))
 		return;
 	++fEditGeneration;
 	fAction = action;
@@ -709,7 +726,7 @@ void StudyWindow::FinishEdit() {
 	EndEdit();
 	if (action == kAdd) {
 		fList->Select(index);
-		SetPile(manabu::kPileCount);
+		SetBox(1);
 		std::rotate(fQueue.begin(), fQueue.end() - 1, fQueue.end());
 		ShowCard();
 	}
@@ -723,7 +740,7 @@ void StudyWindow::FinishEdit() {
 void StudyWindow::EndEdit() {
 	fAction = 0;
 	fEditorDeck = -1;
-	fEditingCard = manabu::kEndOfPile;
+	fEditingCard = manabu::kEndOfBox;
 	if (!fEditor->IsHidden())
 		fEditor->Hide();
 	for (auto field : {fFront, fBack, fExample}) {
@@ -743,6 +760,31 @@ void StudyWindow::EndEdit() {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
+entry_ref ProjectDirectory() {
+	entry_ref directory;
+	std::error_code error;
+	const auto workingDirectory = std::filesystem::current_path(error);
+	BPath home;
+	const bool atHome = find_directory(B_USER_DIRECTORY, &home) == B_OK
+		&& workingDirectory == home.Path();
+	if (!error && !atHome && workingDirectory != workingDirectory.root_path()
+		&& get_ref_for_path(workingDirectory.c_str(), &directory) == B_OK)
+		return directory;
+
+	app_info info;
+	if (be_app->GetAppInfo(&info) == B_OK) {
+		BEntry executable(&info.ref);
+		BEntry parent;
+		if (executable.GetParent(&parent) == B_OK && parent.GetRef(&directory) == B_OK)
+			return directory;
+	}
+	if (!error)
+		get_ref_for_path(workingDirectory.c_str(), &directory);
+	return directory;
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
 class ManabuApp : public BApplication {
 public:
 	ManabuApp() : BApplication(kSignature) {
@@ -751,7 +793,7 @@ public:
 
 
 	void ReadyToRun() override {
-		auto window = new StudyWindow();
+		auto window = new StudyWindow(ProjectDirectory());
 		fWindow = BMessenger(window);
 		window->Show();
 		if (fPending.HasRef("refs"))

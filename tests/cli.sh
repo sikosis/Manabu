@@ -23,24 +23,27 @@ cmp "$deck" "$temp/original"
 
 "$cli" add "$deck" '水 & 火' 'Water < Fire' 'An example'
 "$cli" add "$deck" '猫' 'Cat'
-printf '  WATER < fire  \n/quit\n' | "$cli" study "$deck" | grep -F 'Correct. Pile 4.'
+printf '  WATER < fire  \n/quit\n' | "$cli" study "$deck" | grep -F 'Correct. Box 2.'
 "$cli" list "$deck" >"$temp/list"
-grep -F '[pile 4] 水 & 火 → Water < Fire' "$temp/list"
-grep -F '[pile 5] 猫 → Cat' "$temp/list"
-printf 'wrong\n' | "$cli" study "$deck" 4 --reverse | grep -F 'Incorrect. Answer: 水 & 火. Pile 5.'
-printf '水 & 火\n' | "$cli" study "$deck" 5 --reverse | grep -F 'Example: An example'
+grep -F '[box 2] 水 & 火 → Water < Fire' "$temp/list"
+grep -F '[box 1] 猫 → Cat' "$temp/list"
+printf 'wrong\n' | "$cli" study "$deck" 2 --reverse | grep -F 'Incorrect. Answer: 水 & 火. Box 1.'
+printf '水 & 火\n' | "$cli" study "$deck" 1 --reverse | grep -F 'Example: An example'
 
 "$cli" rename "$deck" 'Updated & reviewed'
 "$cli" edit "$deck" 1 '川' 'River'
 "$cli" list "$deck" >"$temp/list"
 grep -Fx 'Updated & reviewed' "$temp/list"
-grep -F '[pile 4] 川 → River' "$temp/list"
+grep -F '[box 2] 川 → River' "$temp/list"
 grep -q 'An example' "$deck"
+for box in 2 3 4; do
+	printf 'river\n' | "$cli" study "$deck" "$box" | grep -F "Correct. Box $((box + 1))."
+done
 cp "$deck" "$temp/before"
 expect_failure "$cli" study "$deck" 0
 expect_failure "$cli" study "$deck" 6
 expect_failure "$cli" edit "$deck" 0 'x' 'y'
-"$cli" study "$deck" 4 </dev/null
+"$cli" study "$deck" 5 </dev/null
 cmp "$deck" "$temp/before"
 
 legacy="$temp/legacy.dkf"
@@ -52,9 +55,12 @@ legacy="$temp/legacy.dkf"
 	printf '<card id="_6" pile="1"><front>un</front><back>one</back></card>\n'
 	printf '<card id="_7" pile="9"><front>deux</front><back>two</back></card></deck>\n'
 } >"$legacy"
-"$cli" list "$legacy" | grep -F '[pile 5] café → coffee'
-printf 'one\n' | "$cli" study "$legacy" 1 | grep -F 'Correct. Pile 1.'
-printf 'coffee\nwrong\n' | "$cli" study "$legacy" 5 | grep -F 'Un café.'
+"$cli" list "$legacy" | grep -F '[box 1] café → coffee'
+"$cli" list "$legacy" | grep -F '[box 5] un → one'
+printf 'one\n' | "$cli" study "$legacy" 5 | grep -F 'Correct. Box 5.'
+printf 'wrong\n' | "$cli" study "$legacy" 5 | grep -F 'Incorrect. Answer: one. Box 1.'
+printf 'coffee\n/quit\n' | "$cli" study "$legacy" 1 | grep -F 'Un café.'
+grep -F 'id="_6" pile="5"' "$legacy"
 grep -F 'id="_5" pile="4"' "$legacy"
 grep -F 'id="_7" pile="5"' "$legacy"
 grep -F '<author>Original Author</author>' "$legacy"
@@ -73,15 +79,15 @@ visual="$temp/Images.dkf"
 "$cli" image "$visual" 1 front 'images/a & b.png'
 "$cli" image "$visual" 1 back 'images/answer.png'
 "$cli" edit "$visual" 1 '' ''
-"$cli" list "$visual" | grep -F '[pile 5]  →  [front image: images/a & b.png] [back image: images/answer.png]'
-printf 'maybe\ny\n' | "$cli" study "$visual" | grep -F 'Correct. Pile 4.'
-printf 'n\n' | "$cli" study "$visual" 4 --reverse | grep -F 'Incorrect. Pile 5.'
-"$cli" list "$visual" | grep -F '[pile 5]'
+"$cli" list "$visual" | grep -F '[box 1]  →  [front image: images/a & b.png] [back image: images/answer.png]'
+printf 'maybe\ny\n' | "$cli" study "$visual" | grep -F 'Correct. Box 2.'
+printf 'n\n' | "$cli" study "$visual" 2 --reverse | grep -F 'Incorrect. Box 1.'
+"$cli" list "$visual" | grep -F '[box 1]'
 cp "$visual" "$temp/before"
 expect_failure "$cli" image "$visual" 1 back ''
 cmp "$temp/before" "$visual"
 "$cli" edit "$visual" 1 'Prompt text' 'Answer text'
 "$cli" image "$visual" 1 back ''
-"$cli" list "$visual" | grep -Fx '1 [pile 5] Prompt text → Answer text [front image: images/a & b.png]'
+"$cli" list "$visual" | grep -Fx '1 [box 1] Prompt text → Answer text [front image: images/a & b.png]'
 
 printf 'CLI integration checks passed.\n'
