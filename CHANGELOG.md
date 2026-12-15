@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.11
+
+- Linked the Haiku file panels against Tracker and placed the desktop executable at `./Manabu`.
+
 ## v0.1
 
 - Recreated Manabu as a native Haiku desktop app and terminal app with a shared Leitner review engine.

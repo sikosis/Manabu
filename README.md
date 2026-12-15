@@ -14,11 +14,11 @@ make
 make test
 ```
 
-`make` builds `build/Manabu` and `build/manabu-cli`. Use `make gui` or `make cli` to build one target. The Makefile uses Haiku’s `rc`, `xres`, `addattr` and `mimeset` to embed the app metadata and HVIF icon. On other systems with a C++17 compiler, GNU Make and libxml2 development files, `make test-cli` checks the shared engine through the CLI.
+`make` builds `./Manabu` and `build/manabu-cli`. Use `make gui` or `make cli` to build one target. The Makefile uses Haiku’s `rc`, `xres`, `addattr` and `mimeset` to embed the app metadata and HVIF icon. On other systems with a C++17 compiler, GNU Make and libxml2 development files, `make test-cli` checks the shared engine through the CLI.
 
 ## Desktop
 
-Launch `build/Manabu` from Tracker, or pass a deck path to it in Terminal. Use **File → Open decks** to load one or more `.dkf` files, or **File → New deck** to create one. Select a deck and pile, type your answer, and press Enter or **Check answer**. **Reverse sides** switches the prompt direction. The card editor can add a card, edit the current card, or rename the selected deck.
+Launch `./Manabu` from Tracker, or pass a deck path to it in Terminal. Use **File → Open decks** to load one or more `.dkf` files, or **File → New deck** to create one. Select a deck and pile, type your answer, and press Enter or **Check answer**. **Reverse sides** switches the prompt direction. The card editor can add a card, edit the current card, or rename the selected deck.
 
 New cards and imported cards without a pile start in pile 5. Correct answers move a card one pile toward 1. Incorrect answers move it one pile toward 5. Each pass reviews the cards that were in the selected pile when the pass began. To repeat a completed pile, select it again. Answers ignore leading and trailing whitespace and ASCII letter case. Other characters are compared as written.
 

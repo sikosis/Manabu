@@ -9,19 +9,20 @@ VERSION := $(strip $(shell cat VERSION))
 SYSTEM_NAME := $(shell uname -s)
 XML_LIBS := $(shell $(PKG_CONFIG) --libs libxml-2.0)
 ICON := resources/manabu.hvif
+GUI := Manabu
 
 CPPFLAGS += $(shell $(PKG_CONFIG) --cflags libxml-2.0) -DMANABU_VERSION='"$(VERSION)"'
 CXXFLAGS ?= -O2
 CXXFLAGS += -std=c++17 -Wall -Wextra
 
 ifeq ($(SYSTEM_NAME),Haiku)
-HAIKU_TARGETS := $(BUILD_DIR)/Manabu
+HAIKU_TARGETS := $(GUI)
 endif
 
 .DELETE_ON_ERROR:
 .PHONY: all gui cli test test-cli clean
 all: $(BUILD_DIR)/manabu-cli $(HAIKU_TARGETS)
-gui: $(BUILD_DIR)/Manabu
+gui: $(GUI)
 cli: $(BUILD_DIR)/manabu-cli
 
 $(OBJECT_DIR)/%.o: src/%.cpp VERSION
@@ -31,8 +32,8 @@ $(OBJECT_DIR)/%.o: src/%.cpp VERSION
 $(BUILD_DIR)/manabu-cli: $(OBJECT_DIR)/Cli.o $(OBJECT_DIR)/Deck.o
 	$(CXX) $(LDFLAGS) -o $@ $^ $(XML_LIBS) $(LDLIBS)
 
-$(BUILD_DIR)/Manabu: $(OBJECT_DIR)/App.o $(OBJECT_DIR)/Deck.o $(BUILD_DIR)/Manabu.rsrc
-	$(CXX) $(LDFLAGS) -o $@.tmp $(filter %.o,$^) $(XML_LIBS) -lbe $(LDLIBS)
+$(GUI): $(OBJECT_DIR)/App.o $(OBJECT_DIR)/Deck.o $(BUILD_DIR)/Manabu.rsrc
+	$(CXX) $(LDFLAGS) -o $@.tmp $(filter %.o,$^) $(XML_LIBS) -ltracker -lbe $(LDLIBS)
 	$(XRES) -o $@.tmp $(BUILD_DIR)/Manabu.rsrc
 	addattr -f $(ICON) -t icon BEOS:ICON $@.tmp
 	mv $@.tmp $@
@@ -50,12 +51,13 @@ test-cli: $(BUILD_DIR)/manabu-cli
 
 test: all test-cli
 ifeq ($(SYSTEM_NAME),Haiku)
-	$(XRES) -l $(BUILD_DIR)/Manabu | grep -q 'BEOS:ICON'
-	$(XRES) -l $(BUILD_DIR)/Manabu | grep -q 'BEOS:APP_VERSION'
-	listattr $(BUILD_DIR)/Manabu | grep -q 'BEOS:ICON'
+	$(XRES) -l $(GUI) | grep -q 'BEOS:ICON'
+	$(XRES) -l $(GUI) | grep -q 'BEOS:APP_VERSION'
+	listattr $(GUI) | grep -q 'BEOS:ICON'
 endif
 
 clean:
 	rm -rf $(BUILD_DIR)
+	rm -f $(GUI) $(GUI).tmp
 
 -include $(OBJECT_DIR)/App.d $(OBJECT_DIR)/Cli.d $(OBJECT_DIR)/Deck.d
