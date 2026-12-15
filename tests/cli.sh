@@ -1,0 +1,69 @@
+#!/bin/sh
+set -eu
+
+cli=${1:?pass the path to manabu-cli}
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+deck="$temp/Study deck.dkf"
+
+expect_failure() {
+	if "$@" >"$temp/error" 2>&1; then
+		printf 'Unexpected success: %s\n' "$*" >&2
+		exit 1
+	fi
+}
+
+"$cli" --version | grep -Fx "v$(cat VERSION)"
+"$cli" new "$deck" 'First deck'
+cp "$deck" "$temp/original"
+expect_failure "$cli" new "$deck" 'Replacement'
+expect_failure "$cli" add "$deck" '  ' 'empty question'
+expect_failure "$cli" add "$deck" "$(printf 'bad\001text')" 'bad XML'
+cmp "$deck" "$temp/original"
+
+"$cli" add "$deck" '水 & 火' 'Water < Fire' 'An example'
+"$cli" add "$deck" '猫' 'Cat'
+printf '  WATER < fire  \n/quit\n' | "$cli" study "$deck" | grep -F 'Correct. Pile 4.'
+"$cli" list "$deck" >"$temp/list"
+grep -F '[pile 4] 水 & 火 → Water < Fire' "$temp/list"
+grep -F '[pile 5] 猫 → Cat' "$temp/list"
+printf 'wrong\n' | "$cli" study "$deck" 4 --reverse | grep -F 'Incorrect. Answer: 水 & 火. Pile 5.'
+printf '水 & 火\n' | "$cli" study "$deck" 5 --reverse | grep -F 'Example: An example'
+
+"$cli" rename "$deck" 'Updated & reviewed'
+"$cli" edit "$deck" 1 '川' 'River'
+"$cli" list "$deck" >"$temp/list"
+grep -Fx 'Updated & reviewed' "$temp/list"
+grep -F '[pile 4] 川 → River' "$temp/list"
+grep -q 'An example' "$deck"
+cp "$deck" "$temp/before"
+expect_failure "$cli" study "$deck" 0
+expect_failure "$cli" study "$deck" 6
+expect_failure "$cli" edit "$deck" 0 'x' 'y'
+"$cli" study "$deck" 4 </dev/null
+cmp "$deck" "$temp/before"
+
+legacy="$temp/legacy.dkf"
+{
+	printf '<?xml version="1.0" encoding="ISO-8859-1"?>\n'
+	printf '<!DOCTYPE deck SYSTEM "/etc/xml/granule/granule.dtd">\n'
+	printf '<deck><name>Caf\351</name><author>Original Author</author>\n'
+	printf '<card id="_5"><front>caf\351</front><back>coffee</back><back_example>Un caf\351.</back_example><front_sound>test.ogg</front_sound></card>\n'
+	printf '<card id="_6" pile="1"><front>un</front><back>one</back></card>\n'
+	printf '<card id="_7" pile="9"><front>deux</front><back>two</back></card></deck>\n'
+} >"$legacy"
+"$cli" list "$legacy" | grep -F '[pile 5] café → coffee'
+printf 'one\n' | "$cli" study "$legacy" 1 | grep -F 'Correct. Pile 1.'
+printf 'coffee\nwrong\n' | "$cli" study "$legacy" 5 | grep -F 'Un café.'
+grep -F 'id="_5" pile="4"' "$legacy"
+grep -F 'id="_7" pile="5"' "$legacy"
+grep -F '<author>Original Author</author>' "$legacy"
+grep -F '<front_sound>test.ogg</front_sound>' "$legacy"
+
+printf '<deck><name>Broken' >"$temp/invalid.dkf"
+expect_failure "$cli" list "$temp/invalid.dkf"
+printf '<!DOCTYPE deck [<!ENTITY secret SYSTEM "file:///etc/passwd">]><deck><name>&secret;</name></deck>' >"$temp/entity.dkf"
+expect_failure "$cli" list "$temp/entity.dkf"
+expect_failure "$cli" list "$temp/missing.dkf"
+
+printf 'CLI integration checks passed.\n'
