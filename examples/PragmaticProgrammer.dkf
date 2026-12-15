@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE deck SYSTEM "http://granule.sourceforge.net/granule.dtd">
+<deck>
+  <author>Vlad G.</author>
+  <description>Created on Mon 25 Sep 2006 06:01:38 PM EDT</description>
+  <sound_path>/usr/share/WyabdcRealPeopleTTS</sound_path>
+  <card id="_1159221718">
+    <front>to transcend</front>
+    <back>превосходить</back>
+    <back_example>But the carpenters, stonecutters, and glass workers were all craftspeople, interpreting the engineering requirements to produce a whole that ~-ed the purely mechanical side of the construction.</back_example>
+  </card>
+  <card id="_1159221821">
+    <front>contingency</front>
+    <back>непредвиденное обстоятельство</back>
+    <back_example>If there was a risk that the vendor wouldn't come through for you, then you should have had a ~ plan.</back_example>
+  </card>
+  <card id="_1159221916">
+    <front>derelict</front>
+    <back>бесхозная вещь</back>
+    <back_example>Researches in the field of crime and urban decay discovered a fascinating trigger mechanism, one that very quickly turns a clean, intact, inhabited building into a smashed and abandoned ~ -- a broken window.</back_example>
+  </card>
+  <card id="_1159222052">
+    <front>to hoard</front>
+    <back>припрятывать</back>
+    <back_example>After many years of war, the villagers were short of food, and ~-ed what they had.</back_example>
+  </card>
+  <card id="_1159222138">
+    <front>leek</front>
+    <back>лук-порей</back>
+    <back_example>Over the next hour, the soldiers listed more ingredients that would enhance the soup: beef, ~, salt, and herbs.</back_example>
+  </card>
+  <card id="_1159222191">
+    <front>pithy</front>
+    <back>выразительный</back>
+    <back_example>An investment in knowledge always pays the best interest. Ah, good old Ben Franklin -- never at a loss for a ~ &lt;i&gt;homily&lt;/i&gt;&lt;sup&gt;1&lt;/sup&gt;.
+
+[1] поучение</back_example>
+  </card>
+  <card id="_1159222309">
+    <front>to get stuck in a rut</front>
+    <back>застрять в колее</back>
+    <back_example>By learning different approaches, you can help broaden your thinking and avoid ~-in ~ ~.</back_example>
+  </card>
+  <card id="_1159222401">
+    <front>voraciously</front>
+    <back>жадно</back>
+    <back_example>So you're reading ~, you're on top of all the latest breaking developments in your field.</back_example>
+  </card>
+  <card id="_1159222496">
+    <front>unswayed</front>
+    <back>не поддающийся влиянию</back>
+    <back_example>You need to ensure that the knowledge in your portfolio is accurate and ~ by either vendor or media type.</back_example>
+  </card>
+  <card id="_1159384396">
+    <front>to clamor</front>
+    <back>возмущаться</back>
+    <back_example>And we all know that in the heat of the moment, with deadlines looming and important clients ~-ing, we tend to defer the updating of documentation.</back_example>
+  </card>
+  <card id="_1159384585">
+    <front>notwithstanding</front>
+    <back>вопреки</back>
+    <back_example>Need a classlike one in the Java runtime? The source is available, so why not just copy it and make the changes you need (license provisions ~)?</back_example>
+  </card>
+  <card id="_1159384711">
+    <front>hackneyed</front>
+    <back>затасканный</back>
+    <back_example>If you feel this temptation (copy-n-paste), remember the ~ aphorism &quot;&lt;i&gt;short cuts make for long delays&lt;/i&gt;.&quot;</back_example>
+  </card>
+  <card id="_1159384813">
+    <front>insidious</front>
+    <back>коварный</back>
+    <back_example>However, at the module level, the problem is more ~. Commonly needed functionality or data that doesn't fall into an obvious area of responsibility can get implemented many times over.</back_example>
+  </card>
+  <card id="_1159386998">
+    <front>reciprocal</front>
+    <back>взаимный</back>
+    <back_example>And make a point of reading other people's source code and documentation, either informally or during code review. You're not snooping -- you're learning. And remember, the access is ~ -- don't get twisted about other people poring trhough your code.</back_example>
+  </card>
+  <card id="_1159387197">
+    <front>to foster</front>
+    <back>способствовать развитию</back>
+    <back_example>What you're trying to do is ~ an environment where it's easier to find and reuse existing stuff than to write it yourself.</back_example>
+  </card>
+  <card id="_1159387354">
+    <front>myopic</front>
+    <back>близорукий</back>
+    <back_example>If you go into a project &lt;i&gt;hampered&lt;/i&gt;&lt;sup&gt;1&lt;/sup&gt; by the ~ notion that there is only &lt;i&gt;one&lt;/i&gt; way to do it, you may be in for an unpleasant surprise.
+
+[1] стеснять</back_example>
+  </card>
+  <card id="_1159387535">
+    <front>untenable</front>
+    <back>неприемлемый</back>
+    <back_example>But as time goes by, and your project progresses, you may find yourself stuck in an ~ position. With every critical decision, the project team commits to a smaller target -- a narrower version of reality that has fewer options.</back_example>
+  </card>
+  <card id="_1159387642">
+    <front>fission</front>
+    <back>расщепление
+&lt;small&gt;(_физ. атомного ядра)&lt;/small&gt;</back>
+    <back_example>The particle has exactly a 50% chance of ~-ing into two. If it does, the cat will be killed. If it doesn't, the cat will be okay.</back_example>
+  </card>
+  <card id="_1159387847">
+    <front>to stray</front>
+    <back>сбиться с пути</back>
+    <back_example>If you ~ from the predefined path, the prototype may crash and burn in a glorious display of pyrotechnics. That's okay.</back_example>
+  </card>
+  <card id="_1159387948">
+    <front>ream</front>
+    <back>груда</back>
+    <back_example>You may produce ~-s of documentation as a result of your experience with the prototype, but comparatively very little on the prototype system itself.</back_example>
+  </card>
+  <card id="_1159388428">
+    <front>vagary</front>
+    <back>неустойчивость</back>
+    <back_example>The normal rules of estimating can break down in the face of the complexities and ~-ies of a sizable application development.</back_example>
+  </card>
+  <card id="_1159388732">
+    <front>cathartic</front>
+    <back>очистительный</back>
+    <back_example>In some workplaces this (having found someone else's bug) is part of the culture, and may be ~.</back_example>
+  </card>
+  <card id="_1159388911">
+    <front>disparate</front>
+    <back>несоизмеримый</back>
+    <back_example>Whenever you find yourself trying to get two ~ environments to work together, you should consider using active code generators.</back_example>
+  </card>
+  <card id="_1159389003">
+    <front>repercussion</front>
+    <back>последствия</back>
+    <back_example>A &lt;i&gt;contract&lt;/i&gt; defines your rights and responsibilities, as well as those of the other party. In addition, there is an agreement concerning ~-s if either party fails to abide by the contract.</back_example>
+  </card>
+  <card id="_1159389117">
+    <front>circumvent</front>
+    <back>перехитрить</back>
+    <back_example>But if the routine is allowed to change the paramenter that's passed in, you might be able to ~ the contract.</back_example>
+  </card>
+  <card id="_1159389180">
+    <front>stray</front>
+    <back>блуждаюший</back>
+    <back_example>Maybe a ~ pointer has caused us to overwrite a file handle with something meaningless.</back_example>
+  </card>
+  <card id="_1159389257">
+    <front>to percolate</front>
+    <back>просачиваться</back>
+    <back_example>If not caught, this (runtime exception in Java) will ~ up to the top level of the program and cause it to halt, displaying stack trace.</back_example>
+  </card>
+  <card id="_1159389387">
+    <front>mantra</front>
+    <back>заклинание</back>
+    <back_example>&lt;i&gt;There is a luxury in self-reproach. When we blame ourselves we feel no one else has a right to blame us&lt;/i&gt;&lt;sup&gt;1&lt;/sup&gt;.
+It seems that there's a ~ that every programmer must memorize early in his career.
+
+[1] Oscar Wilde, &lt;i&gt;The Picture of Dorian Gray&lt;/i&gt;</back_example>
+  </card>
+  <card id="_1159389583">
+    <front>to promulgate</front>
+    <back>опубликовывать</back>
+    <back_example>There is a common misunderstanding about assertions, ~-ed by the people who write compilers and language environments.</back_example>
+  </card>
+  <card id="_1159476260">
+    <front>warranted</front>
+    <back>оправданный</back>
+    <back_example>If your code tries to open a file for reading and that file does not exist, should an exception be raised?
+Our answer is, &quot;It depends.&quot; If the file &lt;i&gt;should&lt;/i&gt; have been there, then an exception is ~.</back_example>
+  </card>
+  <card id="_1159476403">
+    <front>pervasive</front>
+    <back>повсеместный</back>
+    <back_example>Once you've designed an architecture with an element of concurrency, it becomes easier to think about handling &lt;i&gt;many&lt;/i&gt; concurrent services: the model becomes ~.</back_example>
+  </card>
+  <card id="_1159476515">
+    <front>odious</front>
+    <back>отвратительный</back>
+    <back_example>The laws that govern this (mortgate or loan applications) area are ~-ly complex, with federal, state, and local governments all having their say.</back_example>
+  </card>
+  <card id="_1159476745">
+    <front>fraught</front>
+    <back>преисполненный</back>
+    <back_example>Testing is particularly ~ with false causalities and coincidental outcomes. It's easy to assume that X causes Y, but don't assume it - prove it instead.</back_example>
+  </card>
+  <card id="_1159476833">
+    <front>to dwarf</front>
+    <back>затмевать</back>
+    <back_example>For small input sets, this setup may ~ the running time and make the algorithm inappropriate.</back_example>
+  </card>
+  <card id="_1159476921">
+    <front>to come out of woodwork</front>
+    <back>выползать из щелей
+&lt;small&gt;(о клопах)&lt;/small&gt;</back>
+    <back_example>Even the best sets of tests are unlikely to find all the bugs: there's something about the damp, warm conditions of a production environment that seems to make them ~ ~.</back_example>
+  </card>
+  <card id="_1159478408">
+    <front>spew</front>
+    <back>блевотина</back>
+    <back_example>Poorly or inconsistently formatted diagnostics are just so much &quot;~&quot; -- they are difficult to read and impractical to parse.</back_example>
+  </card>
+  <card id="_1159478479">
+    <front>to collate</front>
+    <back>сопоставлять</back>
+    <back_example>Perl make it easier to ~ and analyze test results to ensure compliance, buth the big advantage is simply that it's a standard -- tests go in a particular place, and have a certain expected output.</back_example>
+  </card>
+  <card id="_1159478575">
+    <front>to forage</front>
+    <back>разыскивать
+&lt;small&gt;(продовольствие и т. п.)&lt;/small&gt;</back>
+    <back_example>The word &quot;gathering&quot; seems to imply a tribe of happy analysts, ~-ing for nuggets of wisdom that are lying on the ground all around them.</back_example>
+  </card>
+  <card id="_1159478684">
+    <front>rapport</front>
+    <back>взаимопонимание</back>
+    <back_example>The requirements mining process is also the time to start to build a ~ with your user base, learning their expectations and hopes for the system you are building.</back_example>
+  </card>
+  <card id="_1159478823">
+    <front>maelstrom</front>
+    <back>водоворот</back>
+    <back_example>It's easy to get sucked into the &quot;&lt;i&gt;ust one more feature&lt;/i&gt;&quot; ~, but by tjracking requirements you can get a clearer picture that &quot;&lt;i&gt;just one more feature&lt;/i&gt;&quot; is really the fifteenth new feature added this month.</back_example>
+  </card>
+  <card id="_1160427363">
+    <front>to embroil</front>
+    <back>впутывать
+&lt;small&gt;(в неприятности и т. п.)&lt;/small&gt;</back>
+    <back_example>Every now and again, you will find yourself ~-ed in the middle of a project when a really tough puzzle comes up.</back_example>
+  </card>
+  <card id="_1160427464">
+    <front>to heed</front>
+    <back>обращать внимание</back>
+    <back_example>You are a great performer. You too need to listen to the voice that whispers &quot;wait.&quot; If you sit down and start typing and there's some nagging doubt in your mind, ~ it.</back_example>
+  </card>
+  <card id="_1160427583">
+    <front>to inundate</front>
+    <back>наводнять</back>
+    <back_example>They may say they have an understanding of the requirements, and they may sign off on the 200-page document you produce, but you can gurantee that once they see the running system you'll be ~-ed with change requests.</back_example>
+  </card>
+  <card id="_1160427716">
+    <front>flotsam</front>
+    <back>плавающие обломки</back>
+    <back_example>At the end of the day, though, it doesn't matter how good the ~ is, the developers are still aimlessly adrift.</back_example>
+  </card>
+  <card id="_1160427856">
+    <front>waterlogged</front>
+    <back>заболоченный</back>
+    <back_example>If you come across a project where the philosophy is &quot;&lt;i&gt;the class diagram is the application, the rest is mechnical coding&lt;/i&gt;,&quot; you know you're looking at a ~ project team and a long paddle home.</back_example>
+  </card>
+  <card id="_1160427955">
+    <front>beck and call</front>
+    <back>на побегушках</back>
+    <back_example>In &lt;i&gt;Ruthless Testing&lt;/i&gt;, we go to the next steop of project-wide testing philosophy and tools -- especially if you don't have a large QA staff at your ~ ~.</back_example>
+  </card>
+  <card id="_1160428039">
+    <front>resounding</front>
+    <back>звучный</back>
+    <back_example>The answer is a ~ &quot;yes!&quot; There are advantages to being a pragmatic individual, but these advantages are multiplied manyfold if the individual is working on a pragmatic team.</back_example>
+  </card>
+  <card id="_1160428136">
+    <front>niggling</front>
+    <back>мелочный</back>
+    <back_example>The most diligent developer placed on a tema that just doesn't care will find it difficult to maintain the enthusiasm needed to fix ~ problems.</back_example>
+  </card>
+  <card id="_1160428205">
+    <front>reticent</front>
+    <back>сдержанный</back>
+    <back_example>To outsiders, the worst project teams are those that appear sullen and ~.</back_example>
+  </card>
+  <card id="_1160428248">
+    <front>cobbler</front>
+    <back>сапожник</back>
+    <back_example>The ~'s children have no shoes. Often, people who develop software use the poorest tools to do the job.</back_example>
+  </card>
+  <card id="_1160428310">
+    <front>minnow</front>
+    <back>мелюзга</back>
+    <back_example>Finding bugs is somewhat like fishing with a net. We use fine, small nets (&lt;i&gt;unit tests&lt;/i&gt;) to catch the ~-s, and big, coarse nets (&lt;i&gt;integration tests&lt;/i&gt;) to catch the killer sharks.</back_example>
+  </card>
+  <card id="_1160428420">
+    <front>to foul up</front>
+    <back>запутываться
+&lt;small&gt;(в снастях)&lt;/small&gt;</back>
+    <back_example>Even worse than meaningless names are &lt;i&gt;misleading&lt;/i&gt; names. The human brain will repeatedly ~ this ~ -- it's called the &lt;i&gt;Stroop Effect&lt;/i&gt;.</back_example>
+  </card>
+  <card id="_1160428632">
+    <front>to skirk</front>
+    <back>увиливать</back>
+    <back_example>Pragmatic Programmers don't ~ from responsibility. Instead, we rejoice in accepting challenges and in making our expertise well known.</back_example>
+  </card>
+  <card id="_1160428721">
+    <front>interloper</front>
+    <back>незваный гость</back>
+    <back_example>That's not what you want. You shouldn't jealously defend your code against ~-s; by the same token, you should treat other people's code with respect.</back_example>
+  </card>
+  <card id="_1160428789">
+    <front>sloth</front>
+    <back>лень</back>
+    <back_example>Anonymity, especially on large projects, can provide a breeding ground for sloppiness, mistakes, ~, and bad code.</back_example>
+  </card>
+</deck>

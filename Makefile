@@ -33,7 +33,7 @@ $(BUILD_DIR)/manabu-cli: $(OBJECT_DIR)/Cli.o $(OBJECT_DIR)/Deck.o
 	$(CXX) $(LDFLAGS) -o $@ $^ $(XML_LIBS) $(LDLIBS)
 
 $(GUI): $(OBJECT_DIR)/AboutWindow.o $(OBJECT_DIR)/App.o $(OBJECT_DIR)/Deck.o $(BUILD_DIR)/Manabu.rsrc
-	$(CXX) $(LDFLAGS) -o $@.tmp $(filter %.o,$^) $(XML_LIBS) -ltracker -lbe $(LDLIBS)
+	$(CXX) $(LDFLAGS) -o $@.tmp $(filter %.o,$^) $(XML_LIBS) -ltracker -ltranslation -lbe $(LDLIBS)
 	$(XRES) -o $@.tmp $(BUILD_DIR)/Manabu.rsrc
 	addattr -f $(ICON) -t icon BEOS:ICON $@.tmp
 	mv $@.tmp $@

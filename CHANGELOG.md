@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.13
+
+- Confirmed card saves in the desktop window, displayed deck totals and opened newly saved cards in pile 5.
+- Added a save prompt when closing with an open editor.
+- Added flippable flashcards with optional images on both sides and self-graded reviews.
+
 ## v0.12
 
 - Added a native About window with the Manabu icon, version, credits and MIT licence.

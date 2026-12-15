@@ -66,4 +66,22 @@ printf '<!DOCTYPE deck [<!ENTITY secret SYSTEM "file:///etc/passwd">]><deck><nam
 expect_failure "$cli" list "$temp/entity.dkf"
 expect_failure "$cli" list "$temp/missing.dkf"
 
+# Each command reopens the deck from disk, including after editing and grading.
+visual="$temp/Images.dkf"
+"$cli" new "$visual" 'Image review'
+"$cli" add "$visual" 'Prompt text' 'Answer text'
+"$cli" image "$visual" 1 front 'images/a & b.png'
+"$cli" image "$visual" 1 back 'images/answer.png'
+"$cli" edit "$visual" 1 '' ''
+"$cli" list "$visual" | grep -F '[pile 5]  →  [front image: images/a & b.png] [back image: images/answer.png]'
+printf 'maybe\ny\n' | "$cli" study "$visual" | grep -F 'Correct. Pile 4.'
+printf 'n\n' | "$cli" study "$visual" 4 --reverse | grep -F 'Incorrect. Pile 5.'
+"$cli" list "$visual" | grep -F '[pile 5]'
+cp "$visual" "$temp/before"
+expect_failure "$cli" image "$visual" 1 back ''
+cmp "$temp/before" "$visual"
+"$cli" edit "$visual" 1 'Prompt text' 'Answer text'
+"$cli" image "$visual" 1 back ''
+"$cli" list "$visual" | grep -Fx '1 [pile 5] Prompt text → Answer text [front image: images/a & b.png]'
+
 printf 'CLI integration checks passed.\n'

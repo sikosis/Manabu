@@ -19,7 +19,8 @@ void Usage(std::ostream& out) {
 		<< "  manabu-cli new FILE NAME\n"
 		<< "  manabu-cli rename FILE NAME\n"
 		<< "  manabu-cli add FILE FRONT BACK [EXAMPLE]\n"
-		<< "  manabu-cli edit FILE CARD_NUMBER FRONT BACK [EXAMPLE]\n";
+		<< "  manabu-cli edit FILE CARD_NUMBER FRONT BACK [EXAMPLE]\n"
+		<< "  manabu-cli image FILE CARD_NUMBER front|back PATH\n";
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -31,13 +32,37 @@ void Study(Deck& deck, int pile, bool reversed) {
 		const auto card = deck.Cards()[index];
 		const auto& prompt = reversed ? card.back : card.front;
 		const auto& expected = reversed ? card.front : card.back;
-		std::cout << "\n" << prompt << "\nAnswer (/quit to stop): " << std::flush;
+		const auto& promptImage = reversed ? card.backImage : card.frontImage;
+		const auto& answerImage = reversed ? card.frontImage : card.backImage;
+		std::cout << "\n" << prompt << '\n';
+		if (!promptImage.empty())
+			std::cout << "Prompt image: " << promptImage << '\n';
+		const bool imageOnly = expected.find_first_not_of(" \t\r\n") == std::string::npos;
+		if (imageOnly)
+			std::cout << "Answer image: " << answerImage << '\n';
+		std::cout << (imageOnly ? "Correct? [y/n] (/quit to stop): " : "Answer (/quit to stop): ")
+			<< std::flush;
 		std::string answer;
 		if (!std::getline(std::cin, answer) || answer == "/quit")
 			return;
-		const bool correct = deck.Answer(index, answer, reversed);
+		bool correct;
+		if (imageOnly) {
+			while (answer != "y" && answer != "n") {
+				std::cout << "Enter y, n or /quit: " << std::flush;
+				if (!std::getline(std::cin, answer) || answer == "/quit")
+					return;
+			}
+			correct = answer == "y";
+			deck.Grade(index, correct);
+		} else {
+			correct = deck.Answer(index, answer, reversed);
+			if (!answerImage.empty())
+				std::cout << "Answer image: " << answerImage << '\n';
+		}
 		if (correct)
 			std::cout << "Correct.";
+		else if (imageOnly)
+			std::cout << "Incorrect.";
 		else
 			std::cout << "Incorrect. Answer: " << expected << '.';
 		std::cout << " Pile " << deck.Cards()[index].pile << ".\n";
@@ -86,14 +111,33 @@ int Run(int argc, char** argv) {
 	} else if (command == "edit" && (argc == 6 || argc == 7)) {
 		deck.Load();
 		const auto index = CardIndex(argv[3], deck);
-		deck.Edit(index, {"", argv[4], argv[5], argc == 7 ? argv[6] : deck.Cards()[index].example});
+		auto card = deck.Cards()[index];
+		card.front = argv[4];
+		card.back = argv[5];
+		if (argc == 7)
+			card.example = argv[6];
+		deck.Edit(index, card);
+	} else if (command == "image" && argc == 6) {
+		const std::string_view side = argv[4];
+		if (side != "front" && side != "back")
+			throw std::runtime_error("Choose front or back.");
+		deck.Load();
+		const auto index = CardIndex(argv[3], deck);
+		auto card = deck.Cards()[index];
+		(side == "front" ? card.frontImage : card.backImage) = argv[5];
+		deck.Edit(index, card);
 	} else if (command == "list" && argc == 3) {
 		deck.Load();
 		std::cout << deck.Name() << '\n';
 		for (std::size_t index = 0; index < deck.Cards().size(); ++index) {
 			const auto& card = deck.Cards()[index];
 			std::cout << index + 1 << " [pile " << card.pile << "] " << card.front
-				<< " → " << card.back << '\n';
+				<< " → " << card.back;
+			if (!card.frontImage.empty())
+				std::cout << " [front image: " << card.frontImage << ']';
+			if (!card.backImage.empty())
+				std::cout << " [back image: " << card.backImage << ']';
+			std::cout << '\n';
 		}
 	} else if (command == "study" && argc <= 5) {
 		int pile = manabu::kPileCount;

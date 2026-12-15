@@ -16,6 +16,8 @@ struct Card {
 	std::string back;
 	std::string example;
 	int pile = kPileCount;
+	std::string frontImage{};
+	std::string backImage{};
 };
 
 class Deck {
@@ -26,6 +28,7 @@ public:
 	void Rename(const std::string& name);
 	void Add(Card card);
 	void Edit(std::size_t index, Card card);
+	void Grade(std::size_t index, bool correct);
 	bool Answer(std::size_t index, const std::string& answer, bool reversed);
 
 	const std::string& Path() const;

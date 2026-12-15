@@ -162,6 +162,8 @@ std::string Encode(const std::string& source, const std::string& name,
 		SetText(node, "front", card.front);
 		SetText(node, "back", card.back);
 		SetText(node, "back_example", card.example);
+		SetText(node, "front_image", card.frontImage);
+		SetText(node, "back_image", card.backImage);
 	}
 	xmlChar* output = nullptr;
 	int size = 0;
@@ -223,8 +225,9 @@ char FoldASCII(char letter) {
 
 
 void ValidateCard(const Card& card) {
-	if (Trim(card.front).empty() || Trim(card.back).empty())
-		throw std::runtime_error("Both sides of the card need text.");
+	if ((Trim(card.front).empty() && Trim(card.frontImage).empty())
+		|| (Trim(card.back).empty() && Trim(card.backImage).empty()))
+		throw std::runtime_error("Each side needs text or an image.");
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -253,6 +256,8 @@ void Deck::Load() {
 		card.front = ChildText(node, "front");
 		card.back = ChildText(node, "back");
 		card.example = ChildText(node, "back_example");
+		card.frontImage = ChildText(node, "front_image");
+		card.backImage = ChildText(node, "back_image");
 		if (xmlHasProp(node, BAD_CAST "pile")) {
 			auto pileText = TakeText(xmlGetProp(node, BAD_CAST "pile"));
 			int pile = 0;
@@ -316,15 +321,24 @@ void Deck::Edit(std::size_t index, Card card) {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-bool Deck::Answer(std::size_t index, const std::string& answer, bool reversed) {
+void Deck::Grade(std::size_t index, bool correct) {
 	auto cards = fCards;
 	auto& card = cards.at(index);
+	card.pile = std::clamp(card.pile + (correct ? -1 : 1), 1, kPileCount);
+	Save(fName, cards);
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+bool Deck::Answer(std::size_t index, const std::string& answer, bool reversed) {
+	const auto& card = fCards.at(index);
 	const auto expected = Trim(reversed ? card.front : card.back);
+	if (expected.empty())
+		throw std::runtime_error("Reveal the image and grade this card yourself.");
 	const auto response = Trim(answer);
 	const bool correct = std::equal(response.begin(), response.end(), expected.begin(), expected.end(),
 		[](char first, char second) { return FoldASCII(first) == FoldASCII(second); });
-	card.pile = std::clamp(card.pile + (correct ? -1 : 1), 1, kPileCount);
-	Save(fName, cards);
+	Grade(index, correct);
 	return correct;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
