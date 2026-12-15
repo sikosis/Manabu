@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "AboutWindow.h"
 #include "Deck.h"
 
 #include <Alert.h>
@@ -254,9 +255,7 @@ void StudyWindow::MessageReceived(BMessage* message) {
 				EndEdit();
 				break;
 			case kAbout:
-				(new BAlert("About Manabu", "Manabu v" MANABU_VERSION
-					"\nLeitner flashcards for Haiku\n\n"
-					"Based on Bryce Groff’s Manabu. MIT licensed.", "Close"))->Go(nullptr);
+				be_app->PostMessage(B_ABOUT_REQUESTED);
 				break;
 			default:
 				BWindow::MessageReceived(message);
@@ -467,6 +466,12 @@ public:
 		window->Show();
 		if (fPending.HasRef("refs"))
 			fWindow.SendMessage(&fPending);
+	}
+	//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+	void AboutRequested() override {
+		(new AboutWindow("v" MANABU_VERSION))->Show();
 	}
 	//---------------------------------------------------------------------------------------------------------------------------------//
 

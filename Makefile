@@ -32,7 +32,7 @@ $(OBJECT_DIR)/%.o: src/%.cpp VERSION
 $(BUILD_DIR)/manabu-cli: $(OBJECT_DIR)/Cli.o $(OBJECT_DIR)/Deck.o
 	$(CXX) $(LDFLAGS) -o $@ $^ $(XML_LIBS) $(LDLIBS)
 
-$(GUI): $(OBJECT_DIR)/App.o $(OBJECT_DIR)/Deck.o $(BUILD_DIR)/Manabu.rsrc
+$(GUI): $(OBJECT_DIR)/AboutWindow.o $(OBJECT_DIR)/App.o $(OBJECT_DIR)/Deck.o $(BUILD_DIR)/Manabu.rsrc
 	$(CXX) $(LDFLAGS) -o $@.tmp $(filter %.o,$^) $(XML_LIBS) -ltracker -lbe $(LDLIBS)
 	$(XRES) -o $@.tmp $(BUILD_DIR)/Manabu.rsrc
 	addattr -f $(ICON) -t icon BEOS:ICON $@.tmp
@@ -60,4 +60,4 @@ clean:
 	rm -rf $(BUILD_DIR)
 	rm -f $(GUI) $(GUI).tmp
 
--include $(OBJECT_DIR)/App.d $(OBJECT_DIR)/Cli.d $(OBJECT_DIR)/Deck.d
+-include $(OBJECT_DIR)/AboutWindow.d $(OBJECT_DIR)/App.d $(OBJECT_DIR)/Cli.d $(OBJECT_DIR)/Deck.d

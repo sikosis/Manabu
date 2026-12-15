@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.12
+
+- Added a native About window with the Manabu icon, version, credits and MIT licence.
+
 ## v0.11
 
 - Linked the Haiku file panels against Tracker and placed the desktop executable at `./Manabu`.

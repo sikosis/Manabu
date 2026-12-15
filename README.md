@@ -22,6 +22,8 @@ Launch `./Manabu` from Tracker, or pass a deck path to it in Terminal. Use **Fil
 
 New cards and imported cards without a pile start in pile 5. Correct answers move a card one pile toward 1. Incorrect answers move it one pile toward 5. Each pass reviews the cards that were in the selected pile when the pass began. To repeat a completed pile, select it again. Answers ignore leading and trailing whitespace and ASCII letter case. Other characters are compared as written.
 
+**Help → About Manabu** shows the installed version, project credits and licence.
+
 ## Command line
 
 ```sh
