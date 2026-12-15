@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.17
+
+- Added Sebastian Leitner’s study method and book reference to About, alongside Manabu’s copyright notices.
+
+## v0.16
+
+- Moved card editing and deck renaming into a separate window with unsaved-change prompts.
+- Added theme-aware status colours to the study window.
+
 ## v0.15
 
 - Show all five Leitner boxes with live card counts. New cards start in Box 1, correct answers advance one box and incorrect answers return to Box 1.

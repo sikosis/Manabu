@@ -19,6 +19,7 @@ namespace {
 
 constexpr char kProjectUrl[] = "https://github.com/sikosis/Manabu";
 constexpr char kLicenceUrl[] = "https://github.com/sikosis/Manabu/blob/main/LICENSE";
+constexpr char kLeitnerBookUrl[] = "https://kansalliskirjasto.finna.fi/Record/vaari.2621038";
 constexpr float kIconSize = 64;
 
 
@@ -112,6 +113,10 @@ BView* CreateCreditsView() {
 		.AddStrut(B_USE_DEFAULT_SPACING)
 		.Add(Heading("original project", "Original Manabu"))
 		.Add(new BStringView("original author", "Bryce Groff"))
+		.AddStrut(B_USE_DEFAULT_SPACING)
+		.Add(Heading("study method", "Leitner system"))
+		.Add(new BStringView("method author", "Developed by Sebastian Leitner and described in"))
+		.Add(new LinkView("book reference", "So lernt man lernen (Herder, 1972)", kLeitnerBookUrl))
 		.AddGlue();
 	return view;
 }
@@ -124,6 +129,8 @@ BView* CreateLicencesView() {
 	BLayoutBuilder::Group<>(view, B_VERTICAL, B_USE_SMALL_SPACING)
 		.SetInsets(B_USE_WINDOW_INSETS)
 		.Add(Heading("licence heading", "Manabu"))
+		.Add(new BStringView("original copyright", "© 2010 Bryce Groff"))
+		.Add(new BStringView("current copyright", "© 2026 Manabu contributors"))
 		.Add(new LinkView("mit link", "MIT License", kLicenceUrl))
 		.AddGlue();
 	return view;
@@ -135,7 +142,7 @@ BView* CreateLicencesView() {
 
 
 AboutWindow::AboutWindow(const char* version)
-	: BWindow(BRect(0, 0, 440, 320), "About Manabu", B_TITLED_WINDOW,
+	: BWindow(BRect(0, 0, 440, 360), "About Manabu", B_TITLED_WINDOW,
 		B_NOT_ZOOMABLE | B_NOT_RESIZABLE | B_CLOSE_ON_ESCAPE) {
 	auto* title = new BStringView("title", "Manabu");
 	BFont titleFont(*be_bold_font);

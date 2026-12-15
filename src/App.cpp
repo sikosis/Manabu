@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "AboutWindow.h"
 #include "Deck.h"
+#include "EditorWindow.h"
 
 #include <Alert.h>
 #include <Application.h>
@@ -12,7 +13,6 @@
 #include <FindDirectory.h>
 #include <FilePanel.h>
 #include <Font.h>
-#include <GroupView.h>
 #include <ListView.h>
 #include <Menu.h>
 #include <MenuBar.h>
@@ -43,9 +43,8 @@ constexpr const char* kSignature = "application/x-vnd.sikosis-Manabu";
 enum : uint32 {
 	kOpen = 'open', kNew = 'newd', kCreate = 'mkdk', kDeck = 'deck', kBox = 'sbox',
 	kReverse = 'flip', kAnswer = 'ansr', kRename = 'rnme', kAdd = 'addc',
-	kEdit = 'edit', kSave = 'save', kCancel = 'cncl', kAbout = 'info',
-	kReveal = 'rvle', kCorrect = 'crct', kAgain = 'rtry', kNext = 'next',
-	kFrontImage = 'fimg', kBackImage = 'bimg', kImagePicked = 'imgp'
+	kEdit = 'edit', kAbout = 'info',
+	kReveal = 'rvle', kCorrect = 'crct', kAgain = 'rtry', kNext = 'next'
 };
 
 class CardImage : public BView {
@@ -98,6 +97,8 @@ std::string ImagePath(const manabu::Deck& deck, const std::string& image) {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
+enum class StatusTone { Info, Success, Review, Error };
+
 class StudyWindow : public BWindow {
 public:
 	explicit StudyWindow(const entry_ref& panelDirectory);
@@ -113,10 +114,9 @@ private:
 	void UpdateBoxes(const manabu::Deck* deck);
 	void ShowCard();
 	void RecordAnswer(uint32 action);
-	void ChooseImage(bool back);
-	void SetImageRef(const BMessage& message);
 	void BeginEdit(uint32 action);
-	void FinishEdit();
+	void FinishEdit(BMessage& request);
+	void SetStatus(const std::string& text, StatusTone tone = StatusTone::Info);
 	void EndEdit();
 	manabu::Deck* SelectedDeck();
 	std::size_t CurrentCard() const;
@@ -128,7 +128,6 @@ private:
 	int32 fReviewDeck = -1;
 	bool fRevealed = false;
 	bool fGraded = false;
-	int32 fEditGeneration = 0;
 	uint32 fAction = 0;
 	int32 fEditorDeck = -1;
 	std::size_t fEditingCard = manabu::kEndOfBox;
@@ -150,25 +149,13 @@ private:
 	BButton* fRename;
 	BButton* fAdd;
 	BButton* fEdit;
-	BGroupView* fEditor;
-	BStringView* fEditorTitle;
-	BTextView* fFront;
-	BTextView* fBack;
-	BTextView* fExample;
-	BTextControl* fFrontImage;
-	BTextControl* fBackImage;
-	BButton* fBrowseFront;
-	BButton* fBrowseBack;
-	BButton* fSave;
-	BButton* fCancel;
 	std::unique_ptr<BFilePanel> fOpenPanel;
 	std::unique_ptr<BFilePanel> fNewPanel;
-	std::unique_ptr<BFilePanel> fImagePanel;
 };
 
-BScrollView* TextArea(const char* name, BTextView*& editor, float height, bool editable) {
+BScrollView* TextArea(const char* name, BTextView*& editor, float height) {
 	editor = new BTextView(name);
-	editor->MakeEditable(editable);
+	editor->MakeEditable(false);
 	editor->SetStylable(false);
 	auto scroll = new BScrollView(name, editor, 0, false, true, B_FANCY_BORDER);
 	scroll->SetExplicitMinSize(BSize(B_SIZE_UNSET, height));
@@ -178,7 +165,7 @@ BScrollView* TextArea(const char* name, BTextView*& editor, float height, bool e
 
 
 StudyWindow::StudyWindow(const entry_ref& panelDirectory)
-	: BWindow(BRect(100, 100, 890, 680), "Manabu", B_TITLED_WINDOW,
+	: BWindow(BRect(100, 100, 890, 620), "Manabu", B_TITLED_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_QUIT_ON_WINDOW_CLOSE),
 	fPanelDirectory(panelDirectory) {
 	auto menuBar = new BMenuBar("Menu bar");
@@ -207,7 +194,7 @@ StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 	}
 	fReverse = new BCheckBox("Reverse sides", new BMessage(kReverse));
 	fProgress = new BStringView("Progress", "");
-	auto prompt = TextArea("Prompt", fPrompt, 120, false);
+	auto prompt = TextArea("Prompt", fPrompt, 120);
 	fPrompt->SetAlignment(B_ALIGN_CENTER);
 	fCardSide = new BStringView("Card side", "");
 	fCardSide->SetFont(be_bold_font);
@@ -230,43 +217,12 @@ StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 	fAgain = new BButton("Again", new BMessage(kAgain));
 	fCorrect = new BButton("Correct", new BMessage(kCorrect));
 	fNext = new BButton("Next card", new BMessage(kNext));
-	auto feedback = TextArea("Feedback", fFeedback, 58, false);
+	auto feedback = TextArea("Feedback", fFeedback, 48);
+	fFeedback->SetViewUIColor(B_DOCUMENT_BACKGROUND_COLOR);
 
 	fRename = new BButton("Rename deck…", new BMessage(kRename));
 	fAdd = new BButton("Add card…", new BMessage(kAdd));
 	fEdit = new BButton("Edit current card…", new BMessage(kEdit));
-	fEditorTitle = new BStringView("Editor", "Card editor");
-	auto front = TextArea("Front", fFront, 32, true);
-	auto back = TextArea("Back", fBack, 32, true);
-	auto example = TextArea("Example", fExample, 32, true);
-	fFrontImage = new BTextControl("Front image path", nullptr, "", nullptr);
-	fBackImage = new BTextControl("Back image path", nullptr, "", nullptr);
-	fBrowseFront = new BButton("Browse…", new BMessage(kFrontImage));
-	fBrowseBack = new BButton("Browse…", new BMessage(kBackImage));
-	fSave = new BButton("Save card", new BMessage(kSave));
-	fCancel = new BButton("Cancel", new BMessage(kCancel));
-
-	fEditor = new BGroupView("Editor", B_VERTICAL, B_USE_SMALL_SPACING);
-	BLayoutBuilder::Group<>(fEditor)
-		.Add(fEditorTitle)
-		.AddGrid(B_USE_SMALL_SPACING, B_USE_SMALL_SPACING)
-			.Add(new BStringView("Front label", "Front / name"), 0, 0)
-			.Add(front, 1, 0)
-			.Add(new BStringView("Back label", "Back"), 0, 1)
-			.Add(back, 1, 1)
-			.Add(new BStringView("Example label", "Example"), 0, 2)
-			.Add(example, 1, 2)
-			.Add(new BStringView("Front image label", "Front image"), 0, 3)
-			.Add(fFrontImage, 1, 3)
-			.Add(fBrowseFront, 2, 3)
-			.Add(new BStringView("Back image label", "Back image"), 0, 4)
-			.Add(fBackImage, 1, 4)
-			.Add(fBrowseBack, 2, 4)
-		.End()
-		.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING)
-			.AddGlue().Add(fCancel).Add(fSave)
-		.End();
-
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(menuBar)
 		.AddGroup(B_HORIZONTAL, B_USE_DEFAULT_SPACING)
@@ -295,10 +251,9 @@ StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 				.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING)
 					.Add(fRename).Add(fAdd).Add(fEdit).AddGlue()
 				.End()
-				.Add(fEditor)
 			.End()
 		.End();
-	EndEdit();
+	ShowCard();
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -379,28 +334,21 @@ void StudyWindow::MessageReceived(BMessage* message) {
 					++fPosition;
 					fRevealed = false;
 					fGraded = false;
-					fFeedback->SetText("");
+					SetStatus(fPosition == fQueue.size() ? "Box review complete." : "");
 					ShowCard();
 					if (fAnswer->IsEnabled())
 						fAnswer->MakeFocus();
 				}
-				break;
-			case kFrontImage:
-			case kBackImage:
-				ChooseImage(message->what == kBackImage);
-				break;
-			case kImagePicked:
-				SetImageRef(*message);
 				break;
 			case kRename:
 			case kAdd:
 			case kEdit:
 				BeginEdit(message->what);
 				break;
-			case kSave:
-				FinishEdit();
+			case EditorWindow::kSaveRequest:
+				FinishEdit(*message);
 				break;
-			case kCancel:
+			case EditorWindow::kClosed:
 				EndEdit();
 				break;
 			case kAbout:
@@ -411,6 +359,7 @@ void StudyWindow::MessageReceived(BMessage* message) {
 				break;
 		}
 	} catch (const std::exception& error) {
+		SetStatus(error.what(), StatusTone::Error);
 		(new BAlert("Manabu", error.what(), "Close", nullptr, nullptr,
 			B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(nullptr);
 	}
@@ -419,22 +368,7 @@ void StudyWindow::MessageReceived(BMessage* message) {
 
 
 bool StudyWindow::QuitRequested() {
-	if (fAction == 0)
-		return true;
-
-	auto alert = new BAlert("Unsaved changes", "Save your changes before closing Manabu?",
-		"Keep editing", "Discard", "Save");
-	alert->SetShortcut(0, B_ESCAPE);
-	const int32 choice = alert->Go();
-	if (choice == 1)
-		return true;
-	if (choice == 2) {
-		// Use the normal save handler so errors leave the editor open.
-		BMessage save(kSave);
-		MessageReceived(&save);
-		return fAction == 0;
-	}
-	return false;
+	return fAction == 0;
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -476,6 +410,7 @@ void StudyWindow::AddDeck(manabu::Deck deck) {
 	UpdateDeckLabel(index);
 	fList->Select(index);
 	SetBox(1);
+	SetStatus("Opened " + fDecks[index].Name() + ".");
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -533,7 +468,7 @@ void StudyWindow::StartBox() {
 	fRevealed = false;
 	fGraded = false;
 	fAnswer->SetText("");
-	fFeedback->SetText("");
+	SetStatus("");
 	ShowCard();
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
@@ -616,53 +551,11 @@ void StudyWindow::RecordAnswer(uint32 action) {
 	}
 	std::string result = correct ? "Correct." : "Review again.";
 	result += " Saved to Box " + std::to_string(deck->Cards()[index].box) + ".";
-	fFeedback->SetText(result.c_str());
+	SetStatus(result, correct ? StatusTone::Success : StatusTone::Review);
 	fRevealed = true;
 	fGraded = true;
 	ShowCard();
 	fNext->MakeFocus();
-}
-//---------------------------------------------------------------------------------------------------------------------------------//
-
-
-void StudyWindow::ChooseImage(bool back) {
-	if (fAction != kAdd && fAction != kEdit)
-		return;
-	BMessenger target(this);
-	BMessage selected(kImagePicked);
-	selected.AddBool("back", back);
-	selected.AddInt32("editor", fEditGeneration);
-	if (!fImagePanel)
-		fImagePanel = std::make_unique<BFilePanel>(B_OPEN_PANEL, &target,
-			fPanelDirectory.name ? &fPanelDirectory : nullptr, B_FILE_NODE, false);
-	if (fImagePanel->IsShowing())
-		return;
-	fImagePanel->SetMessage(&selected);
-	fImagePanel->Show();
-}
-//---------------------------------------------------------------------------------------------------------------------------------//
-
-
-void StudyWindow::SetImageRef(const BMessage& message) {
-	entry_ref ref;
-	int32 editor;
-	bool back;
-	if ((fAction != kAdd && fAction != kEdit) || message.FindInt32("editor", &editor) != B_OK
-		|| editor != fEditGeneration || message.FindBool("back", &back) != B_OK
-		|| message.FindRef("refs", &ref) != B_OK)
-		return;
-	BEntry entry(&ref, true);
-	BPath path;
-	if (entry.GetPath(&path) != B_OK)
-		throw std::runtime_error("Could not resolve the image path.");
-	std::unique_ptr<BBitmap> image(BTranslationUtils::GetBitmapFile(path.Path()));
-	if (!image)
-		throw std::runtime_error("Haiku could not open that image.");
-	const std::filesystem::path absolute(path.Path());
-	const auto folder = std::filesystem::path(fDecks[fEditorDeck].Path()).parent_path();
-	const auto relative = absolute.lexically_relative(folder);
-	const auto chosen = !relative.empty() && *relative.begin() != ".." ? relative : absolute;
-	(back ? fBackImage : fFrontImage)->SetText(chosen.c_str());
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -672,67 +565,62 @@ void StudyWindow::BeginEdit(uint32 action) {
 	if (!deck || fAction != 0 || (action == kEdit
 		&& (fReviewDeck != fList->CurrentSelection() || CurrentCard() == manabu::kEndOfBox)))
 		return;
-	++fEditGeneration;
+	const auto mode = action == kRename ? EditorWindow::Mode::RenameDeck
+		: action == kAdd ? EditorWindow::Mode::AddCard : EditorWindow::Mode::EditCard;
+	auto editor = new EditorWindow(mode, *deck, CurrentCard(), fPanelDirectory, BMessenger(this));
 	fAction = action;
 	fEditorDeck = fList->CurrentSelection();
 	fEditingCard = CurrentCard();
-	const char* operation = action == kRename ? "Rename deck" : action == kAdd ? "Add card" : "Edit card";
-	fEditorTitle->SetText((std::string(operation) + " — " + deck->Name()).c_str());
-	if (action == kRename) {
-		fFront->SetText(deck->Name().c_str());
-	} else if (action == kEdit) {
-		const auto& card = deck->Cards()[fEditingCard];
-		fFront->SetText(card.front.c_str());
-		fBack->SetText(card.back.c_str());
-		fExample->SetText(card.example.c_str());
-		fFrontImage->SetText(card.frontImage.c_str());
-		fBackImage->SetText(card.backImage.c_str());
-	}
-	fEditor->Show();
-	fFront->MakeEditable(true);
-	fBack->MakeEditable(action != kRename);
-	fExample->MakeEditable(action != kRename);
-	for (auto field : {fFrontImage, fBackImage})
-		field->SetEnabled(action != kRename);
-	fBrowseFront->SetEnabled(action != kRename);
-	fBrowseBack->SetEnabled(action != kRename);
-	fSave->SetLabel(action == kRename ? "Save name" : "Save card");
-	fSave->SetEnabled(true);
-	fCancel->SetEnabled(true);
 	ShowCard();
-	fFront->MakeFocus();
+	editor->Show();
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
-void StudyWindow::FinishEdit() {
-	if (fAction == 0)
-		return;
-	auto& deck = fDecks[static_cast<std::size_t>(fEditorDeck)];
-	const auto action = fAction;
-	const auto index = fEditorDeck;
-	if (action == kRename) {
-		deck.Rename(fFront->Text());
-	} else {
-		manabu::Card card{"", fFront->Text(), fBack->Text(), fExample->Text()};
-		card.frontImage = fFrontImage->Text();
-		card.backImage = fBackImage->Text();
-		if (action == kAdd)
-			deck.Add(std::move(card));
-		else
-			deck.Edit(fEditingCard, std::move(card));
-	}
-	UpdateDeckLabel(index);
-	EndEdit();
-	if (action == kAdd) {
-		fList->Select(index);
-		SetBox(1);
-		std::rotate(fQueue.begin(), fQueue.end() - 1, fQueue.end());
+void StudyWindow::FinishEdit(BMessage& request) {
+	BMessage reply(EditorWindow::kSaveReply);
+	try {
+		if (fAction == 0)
+			throw std::runtime_error("This editor is no longer active.");
+		auto& deck = fDecks[static_cast<std::size_t>(fEditorDeck)];
+		if (fAction == kRename) {
+			const char* name = nullptr;
+			if (request.FindString("name", &name) != B_OK)
+				throw std::runtime_error("Could not read the deck name.");
+			deck.Rename(name);
+		} else {
+			const char* front = nullptr;
+			const char* back = nullptr;
+			const char* example = nullptr;
+			const char* frontImage = nullptr;
+			const char* backImage = nullptr;
+			if (request.FindString("front", &front) != B_OK || request.FindString("back", &back) != B_OK
+				|| request.FindString("example", &example) != B_OK
+				|| request.FindString("front image", &frontImage) != B_OK
+				|| request.FindString("back image", &backImage) != B_OK)
+				throw std::runtime_error("Could not read the card changes.");
+			manabu::Card card{"", front, back, example};
+			card.frontImage = frontImage;
+			card.backImage = backImage;
+			if (fAction == kAdd)
+				deck.Add(std::move(card));
+			else
+				deck.Edit(fEditingCard, std::move(card));
+		}
+		UpdateDeckLabel(fEditorDeck);
+		if (fAction == kAdd) {
+			fList->Select(fEditorDeck);
+			SetBox(1);
+			std::rotate(fQueue.begin(), fQueue.end() - 1, fQueue.end());
+		}
 		ShowCard();
+		const std::string saved = fAction == kRename ? "Deck name saved: " : "Card saved: ";
+		SetStatus(saved + deck.Path(), StatusTone::Success);
+	} catch (const std::exception& error) {
+		reply.AddString("error", error.what());
+		SetStatus(error.what(), StatusTone::Error);
 	}
-	std::string saved = action == kRename ? "Deck name saved: " : "Card saved: ";
-	saved += deck.Path();
-	fFeedback->SetText(saved.c_str());
+	request.SendReply(&reply);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -741,21 +629,31 @@ void StudyWindow::EndEdit() {
 	fAction = 0;
 	fEditorDeck = -1;
 	fEditingCard = manabu::kEndOfBox;
-	if (!fEditor->IsHidden())
-		fEditor->Hide();
-	for (auto field : {fFront, fBack, fExample}) {
-		field->SetText("");
-		field->MakeEditable(false);
-	}
-	for (auto field : {fFrontImage, fBackImage}) {
-		field->SetText("");
-		field->SetEnabled(false);
-	}
-	fBrowseFront->SetEnabled(false);
-	fBrowseBack->SetEnabled(false);
-	fSave->SetEnabled(false);
-	fCancel->SetEnabled(false);
 	ShowCard();
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void StudyWindow::SetStatus(const std::string& text, StatusTone tone) {
+	const auto background = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
+	const bool dark = (299 * background.red + 587 * background.green + 114 * background.blue) < 140000;
+	rgb_color colour = ui_color(B_DOCUMENT_TEXT_COLOR);
+	switch (tone) {
+		case StatusTone::Success:
+			colour = dark ? make_color(126, 225, 167) : make_color(0, 99, 59);
+			break;
+		case StatusTone::Review:
+			colour = dark ? make_color(255, 196, 115) : make_color(130, 70, 0);
+			break;
+		case StatusTone::Error:
+			colour = dark ? make_color(255, 151, 157) : make_color(158, 29, 40);
+			break;
+		case StatusTone::Info:
+			colour = dark ? make_color(153, 204, 255) : make_color(21, 76, 135);
+			break;
+	}
+	fFeedback->SetText(text.c_str());
+	fFeedback->SetFontAndColor(be_bold_font, B_FONT_ALL, &colour);
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 

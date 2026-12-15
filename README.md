@@ -20,7 +20,7 @@ make test
 
 Launch `./Manabu` from Tracker, or pass a deck path to it in Terminal. Use **File → Open decks** to load one or more `.dkf` files, or **File → New deck** to create one. Select a deck and click one of the five boxes. Each button shows the current card count. Type your answer and press Enter or **Check**, or use **Flip card** and grade yourself with **Again** or **Correct**. After grading, **Next card** continues the review. **Reverse sides** switches the prompt direction.
 
-Use **Add card…** or **Edit current card…** and click **Save card** to write the deck. Manabu shows the saved file path, updates the card count beside the deck name, and shows a newly added card in Box 1. Closing with the editor open offers to save or discard your changes.
+Use **Add card…**, **Edit current card…**, or **Rename deck…** to open a separate editor window. Click **Save card** or **Save name** to write the deck. Manabu shows the saved file path, updates the counts, and shows a newly added card in Box 1. If you close the editor with unsaved changes, it offers to save, discard, or keep editing. The study window uses green for successful answers and saves, amber for cards to review again, red for errors, and blue for general updates.
 
 Each side can contain text, an image, or both. Use **Browse…** next to the front or back image field to pick a local image that Haiku can read, such as a PNG or JPEG. Clear the path to remove it. Manabu stores image references in the DKF file. Images under the deck’s folder use relative paths, so you can move the deck and those images together.
 
@@ -30,7 +30,7 @@ Existing DKF decks keep their progress. Their stored pile numbers count in the o
 
 File panels start in the launch directory. When launched from Tracker with the home directory as the working directory, they start beside the Manabu executable.
 
-**Help → About Manabu** shows the installed version, project credits and licence.
+**Help → About Manabu** shows the installed version, project credits, the source for Sebastian Leitner’s study method, and Manabu’s copyright and MIT licence.
 
 ## Example decks
 
