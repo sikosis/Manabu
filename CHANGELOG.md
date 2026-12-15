@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.21
+
+- Reopen the last deck at launch and list up to five recently opened decks in the File menu.
+
+## v0.2
+
+- Clear the previous answer when advancing to the next flashcard.
+
+## v0.19
+
+- Added an Edit Deck window with a right-arrow shortcut and confirmed moves to Haiku’s Trash.
+
+## v0.18
+
+- Enlarged the About window to show the full Leitner book URL and updated the displayed 2026 credit.
+
 ## v0.17
 
 - Added Sebastian Leitner’s study method and book reference to About, alongside Manabu’s copyright notices.

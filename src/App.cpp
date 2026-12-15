@@ -11,6 +11,7 @@
 #include <CheckBox.h>
 #include <Entry.h>
 #include <FindDirectory.h>
+#include <File.h>
 #include <FilePanel.h>
 #include <Font.h>
 #include <ListView.h>
@@ -18,6 +19,7 @@
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <Messenger.h>
+#include <OS.h>
 #include <Path.h>
 #include <Roster.h>
 #include <ScrollView.h>
@@ -27,22 +29,31 @@
 #include <TextView.h>
 #include <TranslationUtils.h>
 #include <Window.h>
+#include <image.h>
 #include <LayoutBuilder.h>
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
+#include <cstring>
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <stdexcept>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <utility>
 #include <vector>
+
+extern char** environ;
 
 namespace {
 
 constexpr const char* kSignature = "application/x-vnd.sikosis-Manabu";
+constexpr int32 kRecentDeckLimit = 5;
 enum : uint32 {
-	kOpen = 'open', kNew = 'newd', kCreate = 'mkdk', kDeck = 'deck', kBox = 'sbox',
-	kReverse = 'flip', kAnswer = 'ansr', kRename = 'rnme', kAdd = 'addc',
+	kOpen = 'open', kOpenRecent = 'reop', kRestoreDeck = 'rest', kNew = 'newd', kCreate = 'mkdk', kDeck = 'deck', kBox = 'sbox',
+	kReverse = 'flip', kAnswer = 'ansr', kEditDeck = 'edkd', kAdd = 'addc',
 	kEdit = 'edit', kAbout = 'info',
 	kReveal = 'rvle', kCorrect = 'crct', kAgain = 'rtry', kNext = 'next'
 };
@@ -97,6 +108,13 @@ std::string ImagePath(const manabu::Deck& deck, const std::string& image) {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
+status_t RecentDeckSettingsPath(BPath& path) {
+	const status_t result = find_directory(B_USER_SETTINGS_DIRECTORY, &path);
+	return result == B_OK ? path.Append("Manabu_recent_decks") : result;
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
 enum class StatusTone { Info, Success, Review, Error };
 
 class StudyWindow : public BWindow {
@@ -107,6 +125,10 @@ public:
 
 private:
 	void OpenRefs(const BMessage& message);
+	void OpenDeck(const char* path);
+	void LoadRecentDecks();
+	bool SaveRecentDecks();
+	void UpdateRecentMenu();
 	void AddDeck(manabu::Deck deck);
 	void SetBox(int box);
 	void StartBox();
@@ -116,12 +138,14 @@ private:
 	void RecordAnswer(uint32 action);
 	void BeginEdit(uint32 action);
 	void FinishEdit(BMessage& request);
+	void TrashDeck(BMessage& request);
 	void SetStatus(const std::string& text, StatusTone tone = StatusTone::Info);
 	void EndEdit();
 	manabu::Deck* SelectedDeck();
 	std::size_t CurrentCard() const;
 
 	std::vector<manabu::Deck> fDecks;
+	std::vector<std::string> fRecentDecks;
 	std::vector<std::size_t> fQueue;
 	std::size_t fPosition = 0;
 	int fBox = 1;
@@ -132,6 +156,7 @@ private:
 	int32 fEditorDeck = -1;
 	std::size_t fEditingCard = manabu::kEndOfBox;
 	BListView* fList;
+	BMenu* fRecentMenu;
 	std::array<BButton*, manabu::kBoxCount> fBoxes{};
 	entry_ref fPanelDirectory;
 	BCheckBox* fReverse;
@@ -146,7 +171,7 @@ private:
 	BButton* fCorrect;
 	BButton* fAgain;
 	BButton* fNext;
-	BButton* fRename;
+	BButton* fEditDeck;
 	BButton* fAdd;
 	BButton* fEdit;
 	std::unique_ptr<BFilePanel> fOpenPanel;
@@ -172,6 +197,10 @@ StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 	auto file = new BMenu("File");
 	file->AddItem(new BMenuItem("New deck…", new BMessage(kNew), 'N'));
 	file->AddItem(new BMenuItem("Open decks…", new BMessage(kOpen), 'O'));
+	fRecentMenu = new BMenu("Open Recent");
+	file->AddItem(fRecentMenu);
+	LoadRecentDecks();
+	UpdateRecentMenu();
 	file->AddSeparatorItem();
 	file->AddItem(new BMenuItem("Quit", new BMessage(B_QUIT_REQUESTED), 'Q'));
 	menuBar->AddItem(file);
@@ -220,7 +249,7 @@ StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 	auto feedback = TextArea("Feedback", fFeedback, 48);
 	fFeedback->SetViewUIColor(B_DOCUMENT_BACKGROUND_COLOR);
 
-	fRename = new BButton("Rename deck…", new BMessage(kRename));
+	fEditDeck = new BButton("Edit Deck…", new BMessage(kEditDeck));
 	fAdd = new BButton("Add card…", new BMessage(kAdd));
 	fEdit = new BButton("Edit current card…", new BMessage(kEdit));
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
@@ -249,7 +278,7 @@ StudyWindow::StudyWindow(const entry_ref& panelDirectory)
 				.End()
 				.Add(feedback, 1)
 				.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING)
-					.Add(fRename).Add(fAdd).Add(fEdit).AddGlue()
+					.Add(fEditDeck).Add(fAdd).Add(fEdit).AddGlue()
 				.End()
 			.End()
 		.End();
@@ -269,6 +298,22 @@ void StudyWindow::MessageReceived(BMessage* message) {
 				fOpenPanel->Show();
 				break;
 			}
+			case kOpenRecent: {
+				const char* path;
+				if (message->FindString("path", &path) == B_OK)
+					OpenDeck(path);
+				break;
+			}
+			case kRestoreDeck:
+				if (fDecks.empty() && !fRecentDecks.empty()) {
+					try {
+						OpenDeck(fRecentDecks.front().c_str());
+					} catch (const std::exception& error) {
+						SetStatus(std::string("Could not reopen the last deck. ") + error.what(),
+							StatusTone::Error);
+					}
+				}
+				break;
 			case kNew: {
 				BMessenger target(this);
 				BMessage create(kCreate);
@@ -334,19 +379,23 @@ void StudyWindow::MessageReceived(BMessage* message) {
 					++fPosition;
 					fRevealed = false;
 					fGraded = false;
+					fAnswer->SetText("");
 					SetStatus(fPosition == fQueue.size() ? "Box review complete." : "");
 					ShowCard();
 					if (fAnswer->IsEnabled())
 						fAnswer->MakeFocus();
 				}
 				break;
-			case kRename:
+			case kEditDeck:
 			case kAdd:
 			case kEdit:
 				BeginEdit(message->what);
 				break;
 			case EditorWindow::kSaveRequest:
 				FinishEdit(*message);
+				break;
+			case EditorWindow::kTrashRequest:
+				TrashDeck(*message);
 				break;
 			case EditorWindow::kClosed:
 				EndEdit();
@@ -382,15 +431,87 @@ void StudyWindow::OpenRefs(const BMessage& message) {
 			BPath path;
 			if (entry.GetPath(&path) != B_OK)
 				throw std::runtime_error("Could not resolve the deck path.");
-			manabu::Deck deck(path.Path());
-			deck.Load();
-			AddDeck(std::move(deck));
+			OpenDeck(path.Path());
 		} catch (const std::exception& error) {
 			errors += std::string(ref.name) + ": " + error.what() + "\n";
 		}
 	}
 	if (!errors.empty())
 		throw std::runtime_error(errors);
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void StudyWindow::OpenDeck(const char* path) {
+	manabu::Deck deck(path);
+	deck.Load();
+	AddDeck(std::move(deck));
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void StudyWindow::LoadRecentDecks() {
+	BPath path;
+	if (RecentDeckSettingsPath(path) != B_OK)
+		return;
+	BFile file(path.Path(), B_READ_ONLY);
+	BMessage settings;
+	off_t size = 0;
+	if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size > 65536
+		|| settings.Unflatten(&file) != B_OK)
+		return;
+	for (int32 index = 0; index < kRecentDeckLimit; ++index) {
+		const char* deckPath;
+		if (settings.FindString("deck", index, &deckPath) != B_OK)
+			break;
+		if (deckPath[0] == '/' && std::find(fRecentDecks.begin(), fRecentDecks.end(), deckPath)
+			== fRecentDecks.end())
+			fRecentDecks.emplace_back(deckPath);
+	}
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+bool StudyWindow::SaveRecentDecks() {
+	BPath path;
+	if (RecentDeckSettingsPath(path) != B_OK)
+		return false;
+	BMessage settings;
+	for (const auto& deckPath : fRecentDecks) {
+		if (settings.AddString("deck", deckPath.c_str()) != B_OK)
+			return false;
+	}
+
+	std::string temporary = std::string(path.Path()) + ".XXXXXX";
+	const int fd = mkstemp(temporary.data());
+	if (fd < 0)
+		return false;
+	close(fd);
+	BFile file(temporary.c_str(), B_WRITE_ONLY);
+	const bool written = file.InitCheck() == B_OK && settings.Flatten(&file) == B_OK
+		&& file.Sync() == B_OK;
+	file.Unset();
+	BEntry staged(temporary.c_str());
+	if (written && staged.Rename(path.Path(), true) == B_OK)
+		return true;
+	staged.Remove();
+	return false;
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void StudyWindow::UpdateRecentMenu() {
+	fRecentMenu->RemoveItems(0, fRecentMenu->CountItems(), true);
+	for (const auto& path : fRecentDecks) {
+		const auto filename = std::filesystem::path(path).filename();
+		const auto sameFilename = std::count_if(fRecentDecks.begin(), fRecentDecks.end(),
+			[&](const auto& other) { return std::filesystem::path(other).filename() == filename; });
+		const auto label = sameFilename > 1 ? path : filename.string();
+		auto message = new BMessage(kOpenRecent);
+		message->AddString("path", path.c_str());
+		fRecentMenu->AddItem(new BMenuItem(label.c_str(), message));
+	}
+	fRecentMenu->SetEnabled(!fRecentDecks.empty());
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -410,7 +531,21 @@ void StudyWindow::AddDeck(manabu::Deck deck) {
 	UpdateDeckLabel(index);
 	fList->Select(index);
 	SetBox(1);
-	SetStatus("Opened " + fDecks[index].Name() + ".");
+	const auto& opened = fDecks[index];
+	const auto previous = std::find(fRecentDecks.begin(), fRecentDecks.end(), opened.Path());
+	if (fRecentDecks.empty() || previous != fRecentDecks.begin()) {
+		if (previous != fRecentDecks.end())
+			fRecentDecks.erase(previous);
+		fRecentDecks.insert(fRecentDecks.begin(), opened.Path());
+		if (fRecentDecks.size() > kRecentDeckLimit)
+			fRecentDecks.pop_back();
+		UpdateRecentMenu();
+		if (!SaveRecentDecks()) {
+			SetStatus("Opened " + opened.Name() + ". Could not save recent decks.", StatusTone::Error);
+			return;
+		}
+	}
+	SetStatus("Opened " + opened.Name() + ".");
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -525,7 +660,7 @@ void StudyWindow::ShowCard() {
 	fNext->SetEnabled(reviewing && fGraded);
 	UpdateBoxes(deck);
 	fReverse->SetEnabled(deck && fAction == 0 && !fGraded);
-	fRename->SetEnabled(deck && fAction == 0);
+	fEditDeck->SetEnabled(deck && fAction == 0);
 	fAdd->SetEnabled(deck && fAction == 0);
 	fEdit->SetEnabled(reviewing);
 }
@@ -565,7 +700,7 @@ void StudyWindow::BeginEdit(uint32 action) {
 	if (!deck || fAction != 0 || (action == kEdit
 		&& (fReviewDeck != fList->CurrentSelection() || CurrentCard() == manabu::kEndOfBox)))
 		return;
-	const auto mode = action == kRename ? EditorWindow::Mode::RenameDeck
+	const auto mode = action == kEditDeck ? EditorWindow::Mode::EditDeck
 		: action == kAdd ? EditorWindow::Mode::AddCard : EditorWindow::Mode::EditCard;
 	auto editor = new EditorWindow(mode, *deck, CurrentCard(), fPanelDirectory, BMessenger(this));
 	fAction = action;
@@ -583,7 +718,7 @@ void StudyWindow::FinishEdit(BMessage& request) {
 		if (fAction == 0)
 			throw std::runtime_error("This editor is no longer active.");
 		auto& deck = fDecks[static_cast<std::size_t>(fEditorDeck)];
-		if (fAction == kRename) {
+		if (fAction == kEditDeck) {
 			const char* name = nullptr;
 			if (request.FindString("name", &name) != B_OK)
 				throw std::runtime_error("Could not read the deck name.");
@@ -614,8 +749,63 @@ void StudyWindow::FinishEdit(BMessage& request) {
 			std::rotate(fQueue.begin(), fQueue.end() - 1, fQueue.end());
 		}
 		ShowCard();
-		const std::string saved = fAction == kRename ? "Deck name saved: " : "Card saved: ";
+		const std::string saved = fAction == kEditDeck ? "Deck name saved: " : "Card saved: ";
 		SetStatus(saved + deck.Path(), StatusTone::Success);
+	} catch (const std::exception& error) {
+		reply.AddString("error", error.what());
+		SetStatus(error.what(), StatusTone::Error);
+	}
+	request.SendReply(&reply);
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void StudyWindow::TrashDeck(BMessage& request) {
+	BMessage reply(EditorWindow::kSaveReply);
+	try {
+		if (fAction != kEditDeck || fEditorDeck < 0)
+			throw std::runtime_error("This deck editor is no longer active.");
+		const int32 index = fEditorDeck;
+		const auto& deck = fDecks[static_cast<std::size_t>(index)];
+		const auto moved = "Moved “" + deck.Name() + "” to the Trash.";
+		struct stat file{};
+		if (lstat(deck.Path().c_str(), &file) != 0 || !S_ISREG(file.st_mode))
+			throw std::runtime_error("The deck file is missing or has been replaced.");
+
+		// Haiku's trash command records the original location for Tracker's Restore action.
+		const char* args[] = {"/boot/system/bin/trash", deck.Path().c_str(), nullptr};
+		std::vector<const char*> environment;
+		for (auto variable = environ; *variable; ++variable)
+			environment.push_back(*variable);
+		environment.push_back(nullptr);
+		const thread_id job = load_image(2, args, environment.data());
+		if (job < B_OK)
+			throw std::runtime_error(std::string("Could not start Haiku’s trash command: ") + strerror(job));
+		status_t result = resume_thread(job);
+		if (result != B_OK)
+			throw std::runtime_error(std::string("Could not run Haiku’s trash command: ") + strerror(result));
+		status_t exitCode = B_ERROR;
+		do {
+			result = wait_for_thread(job, &exitCode);
+		} while (result == B_INTERRUPTED);
+		if (result != B_OK || exitCode != 0 || lstat(deck.Path().c_str(), &file) == 0 || errno != ENOENT)
+			throw std::runtime_error("Haiku could not move the deck to the Trash.");
+
+		const auto recent = std::find(fRecentDecks.begin(), fRecentDecks.end(), deck.Path());
+		if (recent != fRecentDecks.end()) {
+			fRecentDecks.erase(recent);
+			UpdateRecentMenu();
+		}
+		delete fList->RemoveItem(index);
+		fDecks.erase(fDecks.begin() + index);
+		fEditorDeck = -1;
+		if (!fDecks.empty())
+			fList->Select(std::min(index, fList->CountItems() - 1));
+		SetBox(1);
+		if (SaveRecentDecks())
+			SetStatus(moved, StatusTone::Success);
+		else
+			SetStatus(moved + " Could not save recent decks.", StatusTone::Error);
 	} catch (const std::exception& error) {
 		reply.AddString("error", error.what());
 		SetStatus(error.what(), StatusTone::Error);
@@ -696,6 +886,8 @@ public:
 		window->Show();
 		if (fPending.HasRef("refs"))
 			fWindow.SendMessage(&fPending);
+		else if (!fHasLaunchPaths)
+			fWindow.SendMessage(kRestoreDeck);
 	}
 	//---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -719,6 +911,7 @@ public:
 
 
 	void ArgvReceived(int32 argc, char** argv) override {
+		fHasLaunchPaths = argc > 1;
 		BMessage message(B_REFS_RECEIVED);
 		for (int32 index = 1; index < argc; ++index) {
 			entry_ref ref;
@@ -732,6 +925,7 @@ public:
 
 private:
 	BMessenger fWindow;
+	bool fHasLaunchPaths = false;
 	BMessage fPending{B_REFS_RECEIVED};
 };
 

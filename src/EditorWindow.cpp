@@ -5,6 +5,8 @@
 #include <Bitmap.h>
 #include <Button.h>
 #include <FilePanel.h>
+#include <FindDirectory.h>
+#include <NodeInfo.h>
 #include <Path.h>
 #include <ScrollView.h>
 #include <StringView.h>
@@ -18,6 +20,8 @@
 namespace {
 
 constexpr uint32 kSave = 'save';
+constexpr uint32 kInsertArrow = 'arrw';
+constexpr uint32 kTrash = 'tred';
 constexpr uint32 kFrontImage = 'fimg';
 constexpr uint32 kBackImage = 'bimg';
 constexpr uint32 kImagePicked = 'imgp';
@@ -26,9 +30,23 @@ const char* EditorTitle(EditorWindow::Mode mode) {
 	switch (mode) {
 		case EditorWindow::Mode::AddCard: return "Add card";
 		case EditorWindow::Mode::EditCard: return "Edit card";
-		case EditorWindow::Mode::RenameDeck: return "Rename deck";
+		case EditorWindow::Mode::EditDeck: return "Edit Deck";
 	}
 	return "Editor";
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void SetTrashIcon(BButton& button) {
+	BPath path;
+	entry_ref ref;
+	BBitmap icon(BRect(0, 0, 15, 15), B_RGBA32);
+	if (find_directory(B_TRASH_DIRECTORY, &path) == B_OK
+		&& get_ref_for_path(path.Path(), &ref) == B_OK && icon.InitCheck() == B_OK
+		&& BNodeInfo::GetTrackerIcon(&ref, &icon, B_MINI_ICON) == B_OK)
+		button.SetIcon(&icon);
+	else
+		button.SetLabel("🗑 Move to Trash…");
 }
 //---------------------------------------------------------------------------------------------------------------------------------//
 
@@ -48,7 +66,7 @@ BScrollView* EditorField(const char* name, const std::string& value, BTextView*&
 
 EditorWindow::EditorWindow(Mode mode, const manabu::Deck& deck, std::size_t index,
 	const entry_ref& panelDirectory, const BMessenger& owner)
-	: BWindow(BRect(0, 0, 530, mode == Mode::RenameDeck ? 132 : 410), EditorTitle(mode),
+	: BWindow(BRect(0, 0, 530, mode == Mode::EditDeck ? 154 : 410), EditorTitle(mode),
 		B_TITLED_WINDOW_LOOK, B_MODAL_APP_WINDOW_FEEL,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_NOT_ZOOMABLE | B_CLOSE_ON_ESCAPE),
 	fMode(mode),
@@ -57,14 +75,19 @@ EditorWindow::EditorWindow(Mode mode, const manabu::Deck& deck, std::size_t inde
 	fDeckPath(deck.Path()),
 	fOriginalName(deck.Name()),
 	fOriginalCard(mode == Mode::EditCard ? deck.Cards().at(index) : manabu::Card{}) {
-	const bool rename = mode == Mode::RenameDeck;
-	fSave = new BButton(rename ? "Save name" : "Save card", new BMessage(kSave));
+	const bool editingDeck = mode == Mode::EditDeck;
+	fSave = new BButton(editingDeck ? "Save name" : "Save card", new BMessage(kSave));
 	auto cancel = new BButton("Cancel", new BMessage(B_QUIT_REQUESTED));
 	BLayoutBuilder::Group<> layout(this, B_VERTICAL, B_USE_DEFAULT_SPACING);
 	layout.SetInsets(B_USE_WINDOW_INSETS);
-	if (rename) {
+	if (editingDeck) {
 		fName = new BTextControl("Deck name", fOriginalName.c_str(), new BMessage(kSave));
-		layout.Add(fName).AddGlue();
+		fArrow = new BButton("Insert →", new BMessage(kInsertArrow));
+		fArrow->SetToolTip("Insert a right arrow in the deck name");
+		fTrash = new BButton("Move to Trash…", new BMessage(kTrash));
+		SetTrashIcon(*fTrash);
+		layout.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING).Add(fName).Add(fArrow).End()
+			.AddGlue();
 		fName->MakeFocus();
 	} else {
 		auto front = EditorField("Front", fOriginalCard.front, fFront);
@@ -89,7 +112,10 @@ EditorWindow::EditorWindow(Mode mode, const manabu::Deck& deck, std::size_t inde
 			.End();
 		fFront->MakeFocus();
 	}
-	layout.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING).AddGlue().Add(cancel).Add(fSave).End();
+	auto buttons = layout.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING);
+	if (fTrash)
+		buttons.Add(fTrash);
+	buttons.AddGlue().Add(cancel).Add(fSave);
 	fSave->MakeDefault(true);
 	CenterOnScreen();
 }
@@ -106,6 +132,14 @@ void EditorWindow::MessageReceived(BMessage* message) {
 	switch (message->what) {
 		case kSave:
 			Save();
+			break;
+		case kInsertArrow:
+			if (!fSaving && !fSaved)
+				InsertArrow();
+			break;
+		case kTrash:
+			if (!fSaving && !fSaved)
+				ConfirmTrash();
 			break;
 		case kSaveReply: {
 			fSaving = false;
@@ -163,7 +197,7 @@ manabu::Card EditorWindow::DraftCard() const {
 
 
 bool EditorWindow::HasChanges() const {
-	if (fMode == Mode::RenameDeck)
+	if (fMode == Mode::EditDeck)
 		return fOriginalName != fName->Text();
 	const auto card = DraftCard();
 	return card.front != fOriginalCard.front || card.back != fOriginalCard.back
@@ -178,7 +212,7 @@ void EditorWindow::Save() {
 		return;
 	BMessage message(kSaveRequest);
 	status_t result;
-	if (fMode == Mode::RenameDeck) {
+	if (fMode == Mode::EditDeck) {
 		result = message.AddString("name", fName->Text());
 	} else {
 		const auto card = DraftCard();
@@ -202,10 +236,49 @@ void EditorWindow::Save() {
 //---------------------------------------------------------------------------------------------------------------------------------//
 
 
+void EditorWindow::InsertArrow() {
+	if (!fName)
+		return;
+	auto field = fName->TextView();
+	constexpr char arrow[] = "→";
+	int32 start, end;
+	field->GetSelection(&start, &end);
+	field->Delete(start, end);
+	field->Insert(start, arrow, sizeof(arrow) - 1);
+	const int32 cursor = start + sizeof(arrow) - 1;
+	field->Select(cursor, cursor);
+	field->MakeFocus();
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
+void EditorWindow::ConfirmTrash() {
+	if (fMode != Mode::EditDeck)
+		return;
+	const auto text = "Move “" + fOriginalName + "” to the Trash?\n\n" + fDeckPath;
+	auto confirm = new BAlert("Move deck to Trash", text.c_str(), "Cancel", "Move to Trash",
+		nullptr, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	confirm->SetShortcut(0, B_ESCAPE);
+	confirm->ButtonAt(0)->MakeDefault(true);
+	if (confirm->Go() != 1)
+		return;
+	BMessage message(kTrashRequest);
+	if (fOwner.SendMessage(&message, BMessenger(this)) != B_OK) {
+		ShowError("Could not send the Trash request to the study window.");
+		return;
+	}
+	fSaving = true;
+	SetFieldsEnabled(false);
+}
+//---------------------------------------------------------------------------------------------------------------------------------//
+
+
 void EditorWindow::SetFieldsEnabled(bool enabled) {
 	fSave->SetEnabled(enabled);
-	if (fMode == Mode::RenameDeck) {
+	if (fMode == Mode::EditDeck) {
 		fName->SetEnabled(enabled);
+		fArrow->SetEnabled(enabled);
+		fTrash->SetEnabled(enabled);
 	} else {
 		for (auto field : {fFront, fBack, fExample})
 			field->MakeEditable(enabled);

@@ -16,9 +16,10 @@ class BTextView;
 
 class EditorWindow : public BWindow {
 public:
-	enum class Mode { AddCard, EditCard, RenameDeck };
+	enum class Mode { AddCard, EditCard, EditDeck };
 	static constexpr uint32 kSaveRequest = 'esrq';
 	static constexpr uint32 kSaveReply = 'esrp';
+	static constexpr uint32 kTrashRequest = 'etrq';
 	static constexpr uint32 kClosed = 'ecls';
 
 	EditorWindow(Mode mode, const manabu::Deck& deck, std::size_t index,
@@ -31,6 +32,8 @@ private:
 	manabu::Card DraftCard() const;
 	bool HasChanges() const;
 	void Save();
+	void InsertArrow();
+	void ConfirmTrash();
 	void SetFieldsEnabled(bool enabled);
 	void ChooseImage(bool back);
 	void ApplyImage(const BMessage& message);
@@ -49,6 +52,8 @@ private:
 	BTextControl* fFrontImage = nullptr;
 	BTextControl* fBackImage = nullptr;
 	BButton* fSave = nullptr;
+	BButton* fArrow = nullptr;
+	BButton* fTrash = nullptr;
 	std::unique_ptr<BFilePanel> fImagePanel;
 	bool fSaving = false;
 	bool fSaved = false;

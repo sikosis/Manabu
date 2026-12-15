@@ -116,7 +116,8 @@ BView* CreateCreditsView() {
 		.AddStrut(B_USE_DEFAULT_SPACING)
 		.Add(Heading("study method", "Leitner system"))
 		.Add(new BStringView("method author", "Developed by Sebastian Leitner and described in"))
-		.Add(new LinkView("book reference", "So lernt man lernen (Herder, 1972)", kLeitnerBookUrl))
+		.Add(new BStringView("book title", "So lernt man lernen (Herder, 1972)"))
+		.Add(new LinkView("book reference", kLeitnerBookUrl, kLeitnerBookUrl))
 		.AddGlue();
 	return view;
 }
@@ -130,7 +131,7 @@ BView* CreateLicencesView() {
 		.SetInsets(B_USE_WINDOW_INSETS)
 		.Add(Heading("licence heading", "Manabu"))
 		.Add(new BStringView("original copyright", "© 2010 Bryce Groff"))
-		.Add(new BStringView("current copyright", "© 2026 Manabu contributors"))
+		.Add(new BStringView("current copyright", "© 2026 Sikosis + Codex AI"))
 		.Add(new LinkView("mit link", "MIT License", kLicenceUrl))
 		.AddGlue();
 	return view;
@@ -142,16 +143,20 @@ BView* CreateLicencesView() {
 
 
 AboutWindow::AboutWindow(const char* version)
-	: BWindow(BRect(0, 0, 440, 360), "About Manabu", B_TITLED_WINDOW,
-		B_NOT_ZOOMABLE | B_NOT_RESIZABLE | B_CLOSE_ON_ESCAPE) {
+	: BWindow(BRect(0, 0, 560, 440), "About Manabu", B_TITLED_WINDOW,
+		B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE) {
 	auto* title = new BStringView("title", "Manabu");
 	BFont titleFont(*be_bold_font);
 	titleFont.SetSize(be_plain_font->Size() * 1.8f);
 	title->SetFont(&titleFont);
 
 	auto* tabs = new BTabView("about tabs", B_WIDTH_FROM_LABEL);
-	tabs->AddTab(CreateCreditsView());
+	auto* credits = CreateCreditsView();
+	tabs->AddTab(credits);
 	tabs->AddTab(CreateLicencesView());
+	const BSize creditsSize = credits->MinSize();
+	tabs->SetExplicitMinSize(BSize(creditsSize.width + 16,
+		creditsSize.height + tabs->TabHeight() + 16));
 
 	auto* closeButton = new BButton("close", "Close", new BMessage(B_QUIT_REQUESTED));
 
